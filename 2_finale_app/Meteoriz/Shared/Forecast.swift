@@ -99,6 +99,7 @@ struct Forecast: Codable {
 
     private func precipitationName(_ i: Int) -> String {
         switch weather(at: Double(i)) {
+        case .sleet: return "Schneeregen"
         case .snow: return "Schnee"
         case .thunder: return "Gewitter"
         default: return "Regen"

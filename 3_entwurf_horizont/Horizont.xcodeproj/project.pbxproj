@@ -271,6 +271,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = ch.beuckmann.horizont;
 				PRODUCT_NAME = Horizont;
 				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) HORIZONT";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -293,6 +294,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = ch.beuckmann.horizont;
 				PRODUCT_NAME = Horizont;
 				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) HORIZONT";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
 			};

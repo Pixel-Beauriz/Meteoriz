@@ -18,6 +18,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: "5.0"
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) HORIZONT"   # eigene Wege in den gemeinsamen Dateien
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: T74MS2C433
         GENERATE_INFOPLIST_FILE: NO

@@ -35,8 +35,9 @@ struct SkyState {
         func blend(_ v: (Int) -> Double) -> Double { v(hour) + (v(hour + 1) - v(hour)) * h }
         func strength(_ i: Int) -> Double { f.isWet(i) ? min(1, sqrt(f.precipitation(at: Double(i)) / 4)) : 0 }
         func weather(_ i: Int) -> Weather { f.weather(at: Double(i)) }
-        rain = blend { weather($0) == .snow ? 0 : strength($0) }
-        snow = blend { weather($0) == .snow ? strength($0) : 0 }
+        // Schneeregen: Tropfen und Flocken zugleich, von beidem etwas weniger
+        rain = blend { strength($0) * (weather($0) == .snow ? 0 : weather($0) == .sleet ? 0.7 : 1) }
+        snow = blend { strength($0) * (weather($0) == .snow ? 1 : weather($0) == .sleet ? 0.4 : 0) }
         lightning = blend { weather($0) == .thunder ? 1 : 0 }
         wind = f.wind(at: p) ?? 5
     }
