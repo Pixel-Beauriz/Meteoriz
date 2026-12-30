@@ -12,7 +12,7 @@ struct WeatherWidget: Widget {
             WeatherWidgetView(entry: entry)
         }
         .configurationDisplayName("Wetter")
-        .description("Temperatur und Regen an deinem Standort, im Look der App.")
+        .description("Temperatur und Regen an deinem Standort, im Look der App. Quelle: MeteoSchweiz")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }

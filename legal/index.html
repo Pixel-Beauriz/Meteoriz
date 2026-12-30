@@ -147,7 +147,7 @@
       <svg viewBox="0 0 64 64" fill="none"><circle cx="24" cy="24" r="10" fill="#ffd56b"/><path d="M22 46a10 10 0 0 1 1.6-19.9A14 14 0 0 1 50.7 29 8.5 8.5 0 0 1 49 46Z" fill="#fff"/></svg>
     </div>
     <h1>Meteoriz</h1>
-    <p class="lead">Wetter für die Schweiz – mit Daten von MeteoSchweiz. Hier steht, was die App mit deinen Daten macht: so wenig wie möglich.</p>
+    <p class="lead">Wetter für die Schweiz – mit offenen Daten. Quelle: MeteoSchweiz. Hier steht, was die App mit deinen Daten macht: so wenig wie möglich.</p>
   </header>
 
   <!-- ───────── DATENSCHUTZ ───────── -->
@@ -155,7 +155,7 @@
     <div class="card glass">
       <p class="eyebrow">Datenschutzerklärung</p>
       <h2>Kurz gesagt</h2>
-      <p class="meta">Stand: 6. Oktober 2026</p>
+      <p class="meta">Stand: 30. Dezember 2026</p>
 
       <div class="tiles">
         <div class="tile"><span class="ic">🚫</span><b>Kein Konto, kein Tracking</b><span>Keine Registrierung, keine Werbung, keine Analyse-Werkzeuge.</span></div>
@@ -170,13 +170,13 @@
       <p><strong>Wir selbst erheben, speichern und verkaufen keine personenbezogenen Daten.</strong> Es gibt keine Benutzerkonten und keinen eigenen Server, der Nutzerdaten sammelt. Bei der Nutzung der App finden folgende Verarbeitungen statt:</p>
 
       <h3>Standort (nur mit deiner Erlaubnis)</h3>
-      <p>Wenn du es erlaubst, ermittelt die App über iOS deinen ungefähren Standort, um dir die Prognose für deinen Ort zu zeigen. Die Koordinaten werden auf deinem Gerät verwendet, um den nächstgelegenen Prognosepunkt zu bestimmen. Sie werden <strong>nicht</strong> an uns übermittelt und nicht gespeichert. Lehnst du die Freigabe ab, funktioniert die App weiterhin; du kannst Orte dann über die Suche wählen. Die Freigabe kannst du jederzeit in den iOS-Einstellungen unter «Datenschutz &amp; Sicherheit → Ortungsdienste → Meteoriz» ändern.</p>
+      <p>Wenn du es erlaubst, ermittelt die App über iOS deinen Standort, um dir die Prognose für deinen Ort zu zeigen. Die Koordinaten werden auf deinem Gerät verwendet, um den nächstgelegenen Prognosepunkt zu bestimmen. Sie werden <strong>nicht</strong> an uns übermittelt. Der zuletzt verwendete Ort wird nur auf deinem Gerät gespeichert (siehe «Lokale Speicherung»). Lehnst du die Freigabe ab, funktioniert die App weiterhin; du kannst Orte dann über die Suche wählen. Die Freigabe kannst du jederzeit in den iOS-Einstellungen unter «Datenschutz &amp; Sicherheit → Ortungsdienste → Meteoriz» ändern.</p>
 
       <h3>Ortssuche und Ortsnamen (Apple)</h3>
       <p>Wenn du nach einem Ort suchst oder wir den Namen deines Standorts anzeigen, nutzt die App die Karten- und Ortssuche von Apple (MapKit). Dabei werden deine Sucheingabe bzw. die Koordinaten an Apple übermittelt. Es gilt die <a href="https://www.apple.com/legal/privacy/de-ww/" rel="noopener">Datenschutzerklärung von Apple</a>.</p>
 
       <h3>Wetterdaten abrufen</h3>
-      <p>Prognosen und Messwerte lädt die App über das Internet von folgenden Stellen:</p>
+      <p>Prognosen und Messwerte laden die App und ihr Widget über das Internet von folgenden Stellen:</p>
       <ul>
         <li><strong>MeteoSchweiz</strong> (data.geo.admin.ch, Bund) – aktuelle Messwerte und Stationsliste.</li>
         <li><strong>Prognose-Dateien dieser App</strong>, aufbereitet aus den offenen Daten von MeteoSchweiz und bereitgestellt über <strong>GitHub</strong> (raw.githubusercontent.com).</li>
@@ -184,7 +184,7 @@
       <p>Bei jedem Abruf sehen diese Anbieter technisch bedingt deine IP-Adresse und den Zeitpunkt der Anfrage. Aus dem Namen der abgerufenen Prognose-Datei lässt sich zudem der ungefähre Ort erkennen, für den du das Wetter ansiehst. Wir erhalten diese Abrufprotokolle nicht und führen sie nicht zusammen. Es gelten die Datenschutzbestimmungen der jeweiligen Anbieter.</p>
 
       <h3>Lokale Speicherung auf deinem Gerät</h3>
-      <p>Damit die App auch ohne Verbindung etwas anzeigt, speichert sie den zuletzt angezeigten Stand (Prognose und Ort) lokal in der App. Diese Daten verlassen dein Gerät nicht und werden beim Löschen der App entfernt.</p>
+      <p>Damit die App auch ohne Verbindung etwas anzeigt, speichert sie den zuletzt angezeigten Stand (Prognose und Ort) lokal in der App. Nutzt du das Widget, werden Name und Koordinaten des Orts, der gewählte Look und die letzte Prognose in einem gemeinsamen Speicher von App und Widget auf deinem Gerät abgelegt. Diese Daten verlassen dein Gerät nicht und werden beim Löschen der App entfernt.</p>
 
       <h3>3. Keine Weitergabe, kein Tracking</h3>
       <p>Die App enthält keine Werbung, keine Analyse- oder Tracking-Bausteine von Drittanbietern und gibt keine Daten zu Werbezwecken weiter. Es findet kein Tracking im Sinne von Apples App-Tracking-Transparenz statt.</p>
@@ -198,7 +198,9 @@
 
     <div class="card glass">
       <h2>Datenquellen &amp; Hinweis</h2>
-      <p>Quelle der Wetterdaten: <strong>Bundesamt für Meteorologie und Klimatologie MeteoSchweiz</strong>, offene Daten (OGD). Die App ist ein unabhängiges Projekt und steht in keiner Verbindung zu MeteoSchweiz oder Apple.</p>
+      <p><strong>Quelle: MeteoSchweiz</strong><br>Bundesamt für Meteorologie und Klimatologie<br><a href="https://opendatadocs.meteoswiss.ch/de/general/terms-of-use" rel="noopener">Open Data MeteoSchweiz</a> · Lizenz: <a href="https://creativecommons.org/licenses/by/4.0/deed.de" rel="noopener">CC&nbsp;BY&nbsp;4.0</a></p>
+      <p>Die Daten werden für die App bearbeitet: Die Temperaturen der nächsten Stunden werden mit dem Messwert einer nahen Station abgeglichen. Wettersymbole, Kurven, Sonnenzeiten und die kurzen Texte im Widget sind eigene Darstellungen und Berechnungen.</p>
+      <p>Die App ist ein unabhängiges Projekt und steht in keiner offiziellen Verbindung zu MeteoSchweiz oder Apple.</p>
       <p>Wetterprognosen sind Wahrscheinlichkeitsaussagen. Für Richtigkeit und Verfügbarkeit der Angaben wird keine Gewähr übernommen. Für sicherheitsrelevante Entscheidungen oder amtliche Unwetterwarnungen nutze bitte die offiziellen Angebote von MeteoSchweiz.</p>
     </div>
   </section>
@@ -230,7 +232,7 @@
   </section>
 
   <footer>
-    <p>© 2026 Meteoriz · Wetterdaten: MeteoSchweiz</p>
+    <p>© 2026 Meteoriz · Quelle: MeteoSchweiz</p>
     <p>Meteoriz ist ein unabhängiges Projekt. Es wird nicht von Apple Inc. oder MeteoSchweiz unterstützt, gesponsert oder bestätigt. «iPhone» und «Apple» sind Marken von Apple Inc.</p>
   </footer>
 </main>

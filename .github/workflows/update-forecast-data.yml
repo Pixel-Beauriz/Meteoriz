@@ -32,6 +32,7 @@ jobs:
 
       - name: Publish to data branch
         run: |
+          cp scripts/data-README.md data/README.md
           cd data
           git init -q
           git checkout -q -b data

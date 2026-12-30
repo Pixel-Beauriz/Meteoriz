@@ -129,7 +129,16 @@ body.view-stations .stations-view{display:block}
 .load-error-text{font-family:'DM Mono',monospace;font-size:11px;line-height:1.6;color:var(--muted);margin:10px auto 22px;max-width:300px}
 .load-error-btn{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--accent);background:transparent;border:1px solid var(--accent);padding:14px 22px;min-height:44px;cursor:pointer;transition:background .2s}
 .load-error-btn:active{background:rgba(74,243,200,.12)}
-.forecast-credit a{display:block;width:fit-content;margin-top:6px;white-space:nowrap;color:inherit;text-decoration:underline;text-underline-offset:2px;text-decoration-color:var(--muted2)}
+.forecast-credit :is(a,button){display:block;width:fit-content;margin-top:6px;white-space:nowrap;color:inherit;text-decoration:underline;text-underline-offset:2px;text-decoration-color:var(--muted2)}
+.forecast-credit button{font:inherit;letter-spacing:inherit;text-transform:inherit;background:none;border:0;padding:0;cursor:pointer}
+.source-dialog{width:min(420px,calc(100vw - 40px));max-height:80vh;overflow:auto;margin:auto;padding:24px;background:var(--bg);color:var(--text);border:1px solid var(--border);font-family:-apple-system,sans-serif;font-size:16px;line-height:1.45;text-align:left}
+.source-dialog::backdrop{background:rgba(0,0,0,.55)}
+.source-dialog h2{outline:0;font-size:20px;font-weight:600;margin:0 0 12px}
+.source-dialog p{margin:0 0 12px}
+.source-dialog a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.source-dialog button{font:inherit;font-weight:600;color:var(--bg);background:var(--text);border:0;min-height:44px;padding:0 20px;margin-top:6px;cursor:pointer}
+html[data-look=glass] .source-dialog{border-radius:24px}
+html[data-look=glass] .source-dialog button{border-radius:22px}
 .forecast-credit{font-family:'DM Mono',monospace;font-size:9.6px;letter-spacing:1px;color:var(--muted);margin-top:10px;text-align:left}
 
 /* SVG hero – positioned absolute top-right of hero section */
@@ -395,7 +404,7 @@ html[data-look=glass] .load-error-title{font-size:26px;font-weight:600;letter-sp
 html[data-look=glass] .load-error-text{color:var(--muted2);font-size:14px}
 html[data-look=glass] .load-error-btn{color:#fff;border:1px solid var(--glass-edge);background:var(--glass);border-radius:14px;letter-spacing:0;font-size:15px;text-transform:none}
 html[data-look=glass] .forecast-credit{font-size:12px;letter-spacing:0;color:var(--muted)}
-html[data-look=glass] .forecast-credit a{text-decoration-color:rgba(255,255,255,.5)}
+html[data-look=glass] .forecast-credit :is(a,button){text-decoration-color:rgba(255,255,255,.5)}
 html[data-look=glass] .look-picker .look-label{font-size:12px;letter-spacing:0;text-transform:none}
 html[data-look=glass] .look-picker button{border-radius:999px;border:1px solid var(--glass-edge);background:var(--glass);font-size:13px;letter-spacing:0;padding:7px 11px}
 html[data-look=glass] .look-picker button[aria-pressed=true]{background:rgba(255,255,255,.28);color:#fff;border-color:rgba(255,255,255,.7)}
@@ -497,7 +506,7 @@ html[data-look=instrument] .look-picker button[aria-pressed=true]{color:var(--ac
   <div class="hero-bg"></div>
   <div class="aurora"><div class="aurora-line"></div><div class="aurora-line"></div><div class="aurora-line"></div></div>
   <div class="hero-left">
-    <div class="hero-eyebrow">MeteoSchweiz — Open Data</div>
+    <div class="hero-eyebrow">Quelle: MeteoSchweiz</div>
     <h1 class="hero-title">Meteo<span>Live</span></h1>
     <div class="local-card">
       <div class="mobile-controls-row">
@@ -541,7 +550,7 @@ html[data-look=instrument] .look-picker button[aria-pressed=true]{color:var(--ac
         <div class="forecast-loading">Prognose lädt…</div>
       </div>
       <div class="look-picker" id="lookPicker" role="group" aria-label="Look"></div>
-      <div class="forecast-credit">Daten von MeteoSchweiz &nbsp;·&nbsp; © Beauriz<a href="https://pixel-beauriz.github.io/Meteoriz/legal/">Datenschutz &amp; Impressum</a></div>
+      <div class="forecast-credit">Quelle: MeteoSchweiz &nbsp;·&nbsp; © Beauriz<button type="button" id="sourceOpen">Datenquelle &amp; Lizenz</button><a href="https://pixel-beauriz.github.io/Meteoriz/legal/">Datenschutz &amp; Impressum</a></div>
     </div>
   </div>
   <svg id="weatherScene" viewBox="0 0 480 480" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -574,9 +583,18 @@ html[data-look=instrument] .look-picker button[aria-pressed=true]{color:var(--ac
   <div class="modules-wrap" id="modulesWrap"></div>
 </section>
 
+<dialog class="source-dialog" id="sourceDialog" aria-labelledby="sourceTitle">
+  <h2 id="sourceTitle" tabindex="-1" autofocus>Wetterdaten</h2>
+  <p>Quelle: MeteoSchweiz<br>Bundesamt für Meteorologie und Klimatologie</p>
+  <p><a href="https://opendatadocs.meteoswiss.ch/de/general/terms-of-use">Open Data MeteoSchweiz</a><br>Lizenz: <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC&nbsp;BY&nbsp;4.0</a></p>
+  <p>Die Daten werden für diese App bearbeitet: Die Temperaturen der nächsten Stunden werden mit dem Messwert einer nahen Station abgeglichen. Wettersymbole, Kurven und Sonnenzeiten sind eigene Darstellungen und Berechnungen.</p>
+  <p>Meteoriz ist unabhängig und steht in keiner offiziellen Verbindung zu MeteoSchweiz.</p>
+  <button type="button" id="sourceClose">Schliessen</button>
+</dialog>
+
 <footer class="footer">
   <div class="footer-text">© <span class="footer-accent">beuckmann.ch</span> / meteo-live</div>
-  <div class="footer-text">Datenquelle: <span class="footer-accent">MeteoSchweiz</span></div>
+  <div class="footer-text">Quelle: <span class="footer-accent">MeteoSchweiz</span></div>
   <div class="footer-text" id="lastUpdate">—</div>
 </footer>
 
@@ -1040,6 +1058,12 @@ document.addEventListener('click',e=>{
   if(b) setLook(b.dataset.look);
 });
 document.addEventListener('DOMContentLoaded',renderLookPicker);
+document.addEventListener('click',e=>{
+  const d=document.getElementById('sourceDialog');
+  if(!d||!e.target.closest) return;
+  if(e.target.closest('#sourceOpen')) d.showModal();
+  else if(e.target.closest('#sourceClose')||e.target===d) d.close();
+});
 
 // Swiss ist hell: Statusleiste und Hintergrund der nativen App müssen dazu passen.
 function reportLook(){
