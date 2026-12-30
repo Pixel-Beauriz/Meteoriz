@@ -268,7 +268,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ch.beuckmann.meteoriz.horizont;
+				PRODUCT_BUNDLE_IDENTIFIER = ch.beuckmann.horizont;
 				PRODUCT_NAME = Horizont;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
@@ -290,7 +290,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ch.beuckmann.meteoriz.horizont;
+				PRODUCT_BUNDLE_IDENTIFIER = ch.beuckmann.horizont;
 				PRODUCT_NAME = Horizont;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
