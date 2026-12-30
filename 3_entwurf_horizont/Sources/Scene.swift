@@ -1,13 +1,35 @@
 import CoreLocation
 import Foundation
 
-/// Was der Entwurf zeigt: eine Prognose, ein Ort und der Zeitpunkt «jetzt» darin.
+/// Was die App zeigt: eine Prognose, ein Ort und der Zeitpunkt «jetzt» darin.
 struct WeatherScene {
+    /// Pro Ladevorgang neu, damit der Zeitregler beim Ortswechsel sicher neu beginnt.
+    var id = UUID()
     var place: String
     var lat: Double
     var lon: Double
     var forecast: Forecast
     var now: Double
+    var address: String?
+    var pointAlt: Double?       // Höhe des Prognosepunkts
+    var station: StationInfo?
+    var notice: String?         // z.B. warum nicht der eigene Standort gezeigt wird
+}
+
+/// Die nahe Messstation, wie sie im Ortsfenster steht.
+struct StationInfo {
+    var name: String, km: Double, alt: Double, temp: Double, date: Date
+    var matched: Bool           // Temperatur der nächsten Stunden daran angeglichen
+}
+
+/// Ein gesuchter Ort. Favoriten bleiben auf dem Gerät.
+struct Place: Codable, Equatable, Identifiable {
+    var name: String, detail: String, lat: Double, lon: Double
+    var id: String { String(format: "%.4f,%.4f", lat, lon) }
+}
+
+enum Selection: Equatable {
+    case here, place(Place), demo(Demo)
 }
 
 /// Beispielwetter, damit sich alle Himmel ausprobieren lassen.
@@ -66,68 +88,180 @@ enum Demo: String, CaseIterable, Identifiable {
 
 @MainActor
 final class SceneModel: NSObject, ObservableObject, CLLocationManagerDelegate {
-    @Published var scene: WeatherScene?
-    @Published var failed = false
-    @Published var demo: Demo?
+    @Published private(set) var scene: WeatherScene?
+    @Published private(set) var failed = false
+    @Published private(set) var selection = Selection.here
+    @Published private(set) var favorites: [Place] = SceneModel.stored("favorites") ?? []
 
     private let manager = CLLocationManager()
     private var loading: Task<Void, Never>?
+    private var locationTries = 0
+    private static let bern = Place(name: "Bern", detail: "", lat: 46.948, lon: 7.447)
+
+    var isDemo: Bool { if case .demo = selection { return true } else { return false } }
+    var locationDenied: Bool { [.denied, .restricted].contains(manager.authorizationStatus) }
 
     override init() {
         super.init()
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+        // Ohne Standortfreigabe mit dem zuletzt gewählten Ort beginnen
+        if locationDenied, let last: Place = Self.stored("lastPlace") { selection = .place(last) }
     }
 
-    func show(_ demo: Demo) {
+    // MARK: Auswahl
+
+    func select(_ new: Selection) {
         loading?.cancel()
-        self.demo = demo
-        failed = false
-        scene = demo.scene
+        if new != selection { scene = nil }     // nie das Wetter des vorherigen Orts unter neuem Namen
+        selection = new
+        if case .place(let p) = new { Self.store(p, "lastPlace") }
+        reload()
     }
 
-    func showHere() {
-        if demo != nil { scene = nil }   // kein Beispielwetter unter «Mein Standort» stehen lassen
-        demo = nil
+    /// Lädt den gewählten Ort neu, auch beim Zurückkehren in die App.
+    func reload() {
         failed = false
-        switch manager.authorizationStatus {
-        case .notDetermined: manager.requestWhenInUseAuthorization()
-        case .authorizedAlways, .authorizedWhenInUse: manager.requestLocation()
-        default: load(lat: 46.948, lon: 7.447, name: "Bern")
-        }
-    }
-
-    private func load(lat: Double, lon: Double, name: String?) {
-        loading?.cancel()
-        loading = Task {
-            do {
-                async let title = name == nil ? Self.placeName(lat: lat, lon: lon) : name!
-                guard let key = try await ForecastService.nearestKey(lat: lat, lon: lon) else {
-                    return load(lat: 46.948, lon: 7.447, name: "Bern")   // ausserhalb der Schweiz
-                }
-                let f = try await ForecastService.forecast(key: key)
-                let place = await title
-                guard !Task.isCancelled, demo == nil else { return }
-                scene = WeatherScene(place: place, lat: lat, lon: lon, forecast: f, now: f.position(of: Date()))
-            } catch {
-                if !Task.isCancelled { failed = true }
+        switch selection {
+        case .demo(let demo): scene = demo.scene
+        case .place(let p): load(p)
+        case .here:
+            switch manager.authorizationStatus {
+            case .notDetermined: manager.requestWhenInUseAuthorization()
+            case .authorizedAlways, .authorizedWhenInUse: locationTries = 0; manager.requestLocation()
+            default: load(Self.bern, notice: "Ohne Standortfreigabe siehst du das Wetter in Bern.")
             }
         }
     }
 
-    private static func placeName(lat: Double, lon: Double) async -> String {
-        let marks = try? await CLGeocoder().reverseGeocodeLocation(CLLocation(latitude: lat, longitude: lon), preferredLocale: Locale(identifier: "de_CH"))
-        return marks?.first?.locality ?? "Dein Standort"
+    // MARK: Favoriten
+
+    func isFavorite(_ p: Place) -> Bool { favorites.contains { $0.id == p.id } }
+
+    func toggleFavorite(_ p: Place) {
+        if isFavorite(p) { favorites.removeAll { $0.id == p.id } } else { favorites.append(p) }
+        Self.store(favorites, "favorites")
     }
 
+    func removeFavorites(at offsets: IndexSet) {
+        favorites.remove(atOffsets: offsets)
+        Self.store(favorites, "favorites")
+    }
+
+    private static func stored<T: Decodable>(_ key: String) -> T? {
+        UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(T.self, from: $0) }
+    }
+    private static func store<T: Encodable>(_ value: T, _ key: String) {
+        UserDefaults.standard.set(try? JSONEncoder().encode(value), forKey: key)
+    }
+
+    // MARK: Laden
+
+    /// `here`: eigener Standort, Name und Adresse werden erst gesucht.
+    private func load(_ place: Place, here: Bool = false, notice: String? = nil) {
+        loading?.cancel()
+        let exact = manager.accuracyAuthorization == .fullAccuracy
+        loading = Task {
+            do {
+                let points = try await StationService.shared.loadPoints()
+                guard let point = ForecastPoint.nearest(points, lat: place.lat, lon: place.lon), point.km(place.lat, place.lon) <= 15 else {
+                    guard !Task.isCancelled else { return }
+                    return load(Self.bern, notice: "\(here ? "Dein Standort" : place.name) liegt ausserhalb der Schweiz. Du siehst das Wetter in Bern.")
+                }
+                // Messwerte und Adresse dürfen die Anzeige höchstens kurz aufhalten
+                let stations = Task { await Self.match(point, points, place) }
+                let address = Task { here ? await Self.address(place, exact: exact) : nil }
+                let forecast = try await ForecastService.forecast(key: point.key)
+                let quickStations = await value(of: stations, within: 1.5)
+                let quickAddress = await value(of: address, within: 1.5)
+                guard !Task.isCancelled else { return }
+
+                @MainActor func show(_ match: (StationInfo?, (Forecast) -> Forecast)?, _ found: Place??, id: UUID) {
+                    let named = (found ?? nil) ?? place
+                    let f = match?.1(forecast) ?? forecast
+                    scene = WeatherScene(id: id, place: named.name, lat: place.lat, lon: place.lon, forecast: f, now: scene?.id == id ? scene!.now : f.position(of: Date()),
+                                         address: named.detail.isEmpty ? nil : named.detail, pointAlt: point.alt, station: match?.0, notice: notice)
+                }
+                let id = UUID()
+                show(quickStations, quickAddress, id: id)
+                failed = false
+                if quickStations == nil || quickAddress == nil {
+                    let late = (await stations.value, await address.value)
+                    guard !Task.isCancelled else { return }
+                    show(late.0, late.1, id: id)
+                }
+            } catch {
+                guard !Task.isCancelled else { return }
+                // Ohne Netz gilt die geladene Prognose weiter, nur «jetzt» rückt vor
+                if var s = scene, s.forecast.position(of: Date()) < Double(s.forecast.hours - 1) {
+                    s.now = s.forecast.position(of: Date())
+                    scene = s
+                } else {
+                    scene = nil
+                    failed = true
+                }
+            }
+        }
+    }
+
+    private static func match(_ point: ForecastPoint, _ points: [ForecastPoint], _ place: Place) async -> (StationInfo?, (Forecast) -> Forecast) {
+        let now = Date()
+        guard let stations = try? await StationService.shared.loadStations() else { return (nil, { $0 }) }
+        let here = ForecastPoint(id: "", type: "", lat: place.lat, lon: place.lon, alt: nil)
+        func info(_ s: Station, _ matched: Bool) -> StationInfo {
+            StationInfo(name: s.name, km: StationMatch.km(s, here), alt: s.alt, temp: s.temp, date: s.date, matched: matched)
+        }
+        if let m = StationMatch.find(for: point, stations: stations, points: points, now: now),
+           let own = try? await ForecastService.forecast(key: m.point.key) {
+            return (info(m.station, true), { m.apply(to: $0, own: own) })
+        }
+        let nearest = StationMatch.recent(stations, now).min { StationMatch.km($0, here) < StationMatch.km($1, here) }
+        return (nearest.map { info($0, false) }, { $0 })
+    }
+
+    private static func address(_ p: Place, exact: Bool) async -> Place {
+        let marks = try? await CLGeocoder().reverseGeocodeLocation(CLLocation(latitude: p.lat, longitude: p.lon), preferredLocale: Locale(identifier: "de_CH"))
+        var found = p
+        found.name = marks?.first?.locality ?? "Dein Standort"
+        found.detail = marks?.first.map { $0.addressLine(street: exact) } ?? ""   // bei ungefährem Standort keine Strasse vortäuschen
+        return found
+    }
+
+    /// Ergebnis der Aufgabe, oder nil, wenn sie länger braucht. Sie läuft dann weiter.
+    private func value<T>(of task: Task<T, Never>, within seconds: Double) async -> T? {
+        await withCheckedContinuation { c in
+            var open = true
+            Task { let v = await task.value; if open { open = false; c.resume(returning: v) } }
+            Task { try? await Task.sleep(for: .seconds(seconds)); if open { open = false; c.resume(returning: nil) } }
+        }
+    }
+
+    // MARK: Standort (zählt nur, solange «Mein Standort» gewählt ist)
+
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        Task { @MainActor in if demo == nil, scene == nil, self.manager.authorizationStatus != .notDetermined { showHere() } }
+        Task { @MainActor in if selection == .here, self.manager.authorizationStatus != .notDetermined, scene == nil || scene?.notice != nil { reload() } }
     }
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let c = locations.last?.coordinate else { return }
-        Task { @MainActor in if demo == nil { load(lat: c.latitude, lon: c.longitude, name: nil) } }
+        Task { @MainActor in if selection == .here { load(Place(name: "Dein Standort", detail: "", lat: c.latitude, lon: c.longitude), here: true) } }
     }
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        Task { @MainActor in if demo == nil, scene == nil { load(lat: 46.948, lon: 7.447, name: "Bern") } }
+        Task { @MainActor in
+            // «Gerade nicht bestimmbar» kommt kurz nach dem Start vor: zweimal nachfragen
+            locationTries += 1
+            if locationTries <= 2 {
+                try? await Task.sleep(for: .seconds(1))
+                if selection == .here { self.manager.requestLocation() }
+            } else if selection == .here, scene == nil { load(Self.bern, notice: "Dein Standort ist gerade nicht verfügbar. Du siehst das Wetter in Bern.") }
+        }
+    }
+}
+
+extension CLPlacemark {
+    /// «Bahnhofstrasse 1, 8001 Zürich»
+    func addressLine(street: Bool = true) -> String {
+        let road = street ? [thoroughfare, subThoroughfare].compactMap { $0 }.joined(separator: " ") : ""
+        let town = [postalCode, locality].compactMap { $0 }.joined(separator: " ")
+        return [road, town].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 }

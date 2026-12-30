@@ -11,9 +11,12 @@
 		51FC0C5590F48219AD2252C2 /* SkyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 955BEB252850601B177F5562 /* SkyView.swift */; };
 		5A618240B72078948F722DFD /* Weather.swift in Sources */ = {isa = PBXBuildFile; fileRef = 081F31F6D18AD52A0E9DD5C6 /* Weather.swift */; };
 		6145F68DFA11A750570CC672 /* Moon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18A87EAA611833FBCCFEA5FE /* Moon.swift */; };
+		6E45BA436A068BF8BE59320A /* PlaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 863588D87186E2698F72639A /* PlaceView.swift */; };
 		76180F23F672363A9169659D /* DaysView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E67DFDB336CA12BC89763FA0 /* DaysView.swift */; };
 		8E4EA47BB78CCC81F536A2CA /* TimeScrubber.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D6EC3628E5ECC7552A50354 /* TimeScrubber.swift */; };
 		98CC74736767B757B676FCD9 /* SkyState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15DC2AEBF529E921BB69A3D9 /* SkyState.swift */; };
+		9E656759665793316B307BE6 /* Stations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EEC046566F202DAB76F24D7 /* Stations.swift */; };
+		A7E0EFDD27A5F2DE069878DD /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 746A03864C9C66FA7194BCA9 /* PrivacyInfo.xcprivacy */; };
 		A823B06CFB87A98DA615B462 /* SourceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED65357234518972CE9BED94 /* SourceView.swift */; };
 		B63DE9A5193182A6A498C9BB /* HorizontApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80D3034253C48F510166EE66 /* HorizontApp.swift */; };
 		C5D9AFDD0AC4838C1A459B10 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 777ED12CDC4D551022578F78 /* HomeView.swift */; };
@@ -24,16 +27,19 @@
 
 /* Begin PBXFileReference section */
 		081F31F6D18AD52A0E9DD5C6 /* Weather.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Weather.swift; sourceTree = "<group>"; };
+		0EEC046566F202DAB76F24D7 /* Stations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stations.swift; sourceTree = "<group>"; };
 		15DC2AEBF529E921BB69A3D9 /* SkyState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyState.swift; sourceTree = "<group>"; };
 		18A87EAA611833FBCCFEA5FE /* Moon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Moon.swift; sourceTree = "<group>"; };
 		18A8825705126A3A25931AAE /* Sun.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sun.swift; sourceTree = "<group>"; };
 		227B20E5B3B551ADB6481004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		3D6EC3628E5ECC7552A50354 /* TimeScrubber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeScrubber.swift; sourceTree = "<group>"; };
 		5D0A359B2281B1A1B1FB10D3 /* Forecast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Forecast.swift; sourceTree = "<group>"; };
+		746A03864C9C66FA7194BCA9 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		762C83EB77FB1F6241485186 /* Horizont.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Horizont.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		777ED12CDC4D551022578F78 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		78C4651741E7459736EB70D6 /* Scene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Scene.swift; sourceTree = "<group>"; };
 		80D3034253C48F510166EE66 /* HorizontApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HorizontApp.swift; sourceTree = "<group>"; };
+		863588D87186E2698F72639A /* PlaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceView.swift; sourceTree = "<group>"; };
 		955BEB252850601B177F5562 /* SkyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyView.swift; sourceTree = "<group>"; };
 		CF0162D375666968CDFFF801 /* ForecastService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForecastService.swift; sourceTree = "<group>"; };
 		E67DFDB336CA12BC89763FA0 /* DaysView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaysView.swift; sourceTree = "<group>"; };
@@ -78,10 +84,13 @@
 				80D3034253C48F510166EE66 /* HorizontApp.swift */,
 				227B20E5B3B551ADB6481004 /* Info.plist */,
 				18A87EAA611833FBCCFEA5FE /* Moon.swift */,
+				863588D87186E2698F72639A /* PlaceView.swift */,
+				746A03864C9C66FA7194BCA9 /* PrivacyInfo.xcprivacy */,
 				78C4651741E7459736EB70D6 /* Scene.swift */,
 				15DC2AEBF529E921BB69A3D9 /* SkyState.swift */,
 				955BEB252850601B177F5562 /* SkyView.swift */,
 				ED65357234518972CE9BED94 /* SourceView.swift */,
+				0EEC046566F202DAB76F24D7 /* Stations.swift */,
 				3D6EC3628E5ECC7552A50354 /* TimeScrubber.swift */,
 			);
 			path = Sources;
@@ -95,6 +104,7 @@
 			buildConfigurationList = E8C22F46F7A08FC1A22CE03D /* Build configuration list for PBXNativeTarget "Horizont" */;
 			buildPhases = (
 				F2BEDB3427E9D836F6455623 /* Sources */,
+				A4800B27E03B1FF350C112DF /* Resources */,
 			);
 			buildRules = (
 			);
@@ -141,6 +151,17 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		A4800B27E03B1FF350C112DF /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A7E0EFDD27A5F2DE069878DD /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		F2BEDB3427E9D836F6455623 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -152,10 +173,12 @@
 				C5D9AFDD0AC4838C1A459B10 /* HomeView.swift in Sources */,
 				B63DE9A5193182A6A498C9BB /* HorizontApp.swift in Sources */,
 				6145F68DFA11A750570CC672 /* Moon.swift in Sources */,
+				6E45BA436A068BF8BE59320A /* PlaceView.swift in Sources */,
 				0DD269AF61A376AF05981CFB /* Scene.swift in Sources */,
 				98CC74736767B757B676FCD9 /* SkyState.swift in Sources */,
 				51FC0C5590F48219AD2252C2 /* SkyView.swift in Sources */,
 				A823B06CFB87A98DA615B462 /* SourceView.swift in Sources */,
+				9E656759665793316B307BE6 /* Stations.swift in Sources */,
 				FC0F46F50E9BC0406FC0485A /* Sun.swift in Sources */,
 				8E4EA47BB78CCC81F536A2CA /* TimeScrubber.swift in Sources */,
 				5A618240B72078948F722DFD /* Weather.swift in Sources */,

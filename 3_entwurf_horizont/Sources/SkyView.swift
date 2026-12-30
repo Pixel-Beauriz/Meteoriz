@@ -29,11 +29,12 @@ struct SkyView: View {
         stars(g, size, horizon, time)
         lights(g, size, horizon)
         clouds(g, size, time)
+        bolt(g, size, horizon, time)
         mountains(g, size, horizon)
         if state.fog > 0.01 { mist(g, size, horizon, time) }
         if state.rain > 0.02 { rainfall(g, size, time) }
         if state.snow > 0.02 { snowfall(g, size, time) }
-        if state.thunder > 0.4 { flash(g, full, time) }
+        flash(g, full, time)
     }
 
     private func stars(_ g: GraphicsContext, _ size: CGSize, _ horizon: Double, _ time: Double) {
@@ -173,11 +174,51 @@ struct SkyView: View {
         }
     }
 
-    /// Höchstens alle 5 Sekunden ein sanftes Wetterleuchten, bei «Bewegung reduzieren» keines.
-    private func flash(_ g: GraphicsContext, _ full: Path, _ time: Double) {
-        guard !reduceMotion else { return }
+    /// Höchstens alle 5 Sekunden ein Blitz oder Wetterleuchten, bei «Bewegung reduzieren» keines.
+    /// Liefert die Nummer des Blitzes und die Sekunden seit dem Einschlag.
+    private func strike(_ time: Double) -> (Int, Double)? {
+        guard !reduceMotion, state.thunder > 0.4 else { return nil }
         let slot = Int(time / 5), t = time - Double(slot) * 5 - noise(slot, 17) * 3
-        guard noise(slot, 18) > 0.35, t > 0, t < 0.9 else { return }
+        return noise(slot, 18) > 0.35 && t > 0 && t < 0.9 ? (slot, t) : nil
+    }
+
+    private func flash(_ g: GraphicsContext, _ full: Path, _ time: Double) {
+        guard let (_, t) = strike(time) else { return }
         g.fill(full, with: .color(Color(red: 0.85, green: 0.88, blue: 1).opacity(0.34 * exp(-t * 5) * state.thunder)))
+    }
+
+    /// Gezackter Blitz mit Ästen aus den Wolken bis hinter die Berge. Jeder sieht anders aus,
+    /// etwa jeder vierte bleibt ein reines Wetterleuchten.
+    private func bolt(_ g: GraphicsContext, _ size: CGSize, _ horizon: Double, _ time: Double) {
+        guard let (slot, t) = strike(time), noise(slot, 19) > 0.25, t < 0.55 else { return }
+        // Ein Aufleuchten, ein schwächeres Nachzucken, dann verglühen
+        let glow = t < 0.12 ? 1 : t < 0.18 ? 0.35 : 0.85 * exp(-(t - 0.18) * 8)
+        func branch(from: CGPoint, to: CGPoint, steps: Int, seed: Int) -> [CGPoint] {
+            let sway: Double = (to.y - from.y) * 0.13
+            return (0...steps).map { i in
+                let k = Double(i) / Double(steps), edge = i == 0 || i == steps ? 0.0 : 1.0
+                let dx: Double = (noise(seed + i, 20) - 0.5) * 2 * sway * edge
+                let dy: Double = (noise(seed + i, 21) - 0.5) * 0.5 / Double(steps) * edge
+                return CGPoint(x: from.x + (to.x - from.x) * k + dx, y: from.y + (to.y - from.y) * (k + dy))
+            }
+        }
+        func line(_ p: [CGPoint]) -> Path { var path = Path(); path.addLines(p); return path }
+        let seed = slot % 10_000 * 40, x = size.width * (0.22 + noise(slot, 22) * 0.6)
+        let main = branch(from: CGPoint(x: x, y: size.height * 0.36),
+                          to: CGPoint(x: x + (noise(slot, 23) - 0.5) * size.width * 0.3, y: horizon), steps: 13, seed: seed)
+        let twigs = [3, 6, 8].map { i -> Path in
+            let side = noise(seed + i, 24) > 0.5 ? 1.0 : -1.0, reach = size.width * (0.10 + noise(seed + i, 25) * 0.12)
+            return line(branch(from: main[i], to: CGPoint(x: main[i].x + side * reach, y: main[i].y + reach * 1.1), steps: 5, seed: seed + 10 + i * 6))
+        }
+        let halo = Color(red: 0.66, green: 0.72, blue: 1), core = Color(red: 0.97, green: 0.97, blue: 1), trunk = line(main)
+        func stroke(_ c: GraphicsContext, _ color: Color, _ width: Double) {
+            c.stroke(trunk, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
+            for twig in twigs { c.stroke(twig, with: .color(color.opacity(0.7)), style: StrokeStyle(lineWidth: width * 0.45, lineCap: .round, lineJoin: .round)) }
+        }
+        g.drawLayer { layer in
+            layer.opacity = glow * state.thunder
+            layer.drawLayer { soft in soft.addFilter(.blur(radius: 14)); stroke(soft, halo.opacity(0.9), 14) }
+            stroke(layer, core, 2.6)
+        }
     }
 }

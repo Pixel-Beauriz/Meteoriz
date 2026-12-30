@@ -8,6 +8,9 @@ struct TimeScrubber: View {
     @Binding var scroll: ScrollPosition
 
     static let step = 26.0
+    /// Von oben: Kurve, Uhrzeiten, freie Zone für den Daumen.
+    static let curve = 90.0, labels = 28.0, grip = 38.0
+    static let height = curve + labels + grip
     private var start: Int { Int(scene.now) }
     private var end: Int { min(scene.forecast.hours, scene.forecast.daily.dates.count * 24) - 1 }
 
@@ -21,16 +24,15 @@ struct TimeScrubber: View {
                             .frame(width: Self.step)
                     }
                 }
-                .scrollTargetLayout()
             }
             .contentMargins(.horizontal, geo.size.width / 2, for: .scrollContent)
-            .scrollTargetBehavior(.viewAligned)
+            .scrollTargetBehavior(HourSnap())
             .scrollPosition($scroll)
             .onScrollGeometryChange(for: Double.self) { $0.contentOffset.x + $0.contentInsets.leading } action: { _, x in
                 position = min(Double(end), max(scene.now, Double(start) + x / Self.step))
             }
             .overlay {
-                Capsule().fill(.white).frame(width: 3).padding(.top, 2).padding(.bottom, 24)
+                Capsule().fill(.white).frame(width: 3).padding(.top, 2).padding(.bottom, Self.labels + Self.grip + 2)
                     .shadow(color: .black.opacity(0.35), radius: 3)
                     .allowsHitTesting(false)
             }
@@ -50,12 +52,19 @@ struct TimeScrubber: View {
     }
 }
 
+/// Rastet genau auf vollen Stunden ein.
+private struct HourSnap: ScrollTargetBehavior {
+    func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
+        target.rect.origin.x = (target.rect.origin.x / TimeScrubber.step).rounded() * TimeScrubber.step
+    }
+}
+
 private struct HourCell: View {
     let forecast: Forecast, hour: Int, range: ClosedRange<Double>, isLast: Bool
 
     var body: some View {
         Canvas { g, size in
-            let width = Double(size.width), curve = Double(size.height) - 22
+            let width = Double(size.width), curve = TimeScrubber.curve
             func y(_ h: Int) -> Double {
                 let t = forecast.temperature(at: Double(h)) ?? range.lowerBound
                 return 6 + (1 - (t - range.lowerBound) / (range.upperBound - range.lowerBound)) * (curve - 24)
@@ -78,13 +87,14 @@ private struct HourCell: View {
             let midnight = hour % 24 == 0
             g.fill(Path(CGRect(x: 0, y: curve, width: midnight ? 1.5 : 1, height: hour % 3 == 0 ? 6 : 3)), with: .color(.white.opacity(0.6)))
         }
-        .overlay(alignment: .bottomLeading) {
+        .overlay(alignment: .topLeading) {
             if hour % 3 == 0 {
                 Text(hour % 24 == 0 ? forecast.weekday(hour / 24) : "\(hour % 24)")
-                    .font(.system(size: 13, weight: hour % 24 == 0 ? .bold : .medium)).monospacedDigit()
+                    .font(.system(size: 17, weight: hour % 24 == 0 ? .bold : .medium)).monospacedDigit()
                     .foregroundStyle(.white.opacity(hour % 24 == 0 ? 1 : 0.8))
                     .fixedSize()
-                    .frame(width: 0)
+                    .frame(width: 0, height: TimeScrubber.labels - 6)
+                    .offset(y: TimeScrubber.curve + 8)
             }
         }
     }

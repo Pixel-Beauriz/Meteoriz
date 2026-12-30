@@ -7,6 +7,8 @@ struct HomeView: View {
     @State private var scroll = ScrollPosition(edge: .leading)
     @State private var showDays = false
     @State private var showSource = false
+    @State private var showPlace = false
+    @State private var homeBar: CGFloat = 0
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
@@ -18,7 +20,8 @@ struct HomeView: View {
                 if model.failed {
                     VStack(spacing: 16) {
                         Text("Prognose nicht erreichbar").font(.title3.weight(.semibold))
-                        Button("Erneut versuchen") { model.showHere() }.padding(.horizontal, 20).padding(.vertical, 12).glass(Capsule())
+                        Button("Erneut versuchen") { model.reload() }.padding(.horizontal, 20).padding(.vertical, 12).glass(Capsule())
+                        Button("Anderer Ort") { showPlace = true }.padding(.horizontal, 20).padding(.vertical, 12).glass(Capsule())
                     }
                 } else {
                     ProgressView().tint(.white)
@@ -26,10 +29,11 @@ struct HomeView: View {
             }
         }
         .foregroundStyle(.white)
+        .sheet(isPresented: $showPlace) { PlaceView(model: model, position: position) }
         .task { if model.scene == nil { start() } }
         .onChange(of: phase) { old, new in
             // Beim Zurückkehren neu laden, wie in Meteoriz
-            if old == .background || (old == .inactive && new == .active && isStale), model.demo == nil, model.scene != nil { model.showHere() }
+            if old == .background || (old == .inactive && new == .active && isStale), !model.isDemo { model.reload() }
         }
     }
 
@@ -38,15 +42,19 @@ struct HomeView: View {
         return s.forecast.position(of: Date()) - s.now > 0.25
     }
 
-    /// Startwert für Bildschirmfotos: «-demo storm -hour 18»
     private func start() {
+        #if DEBUG
+        // Startwerte für Bildschirmfotos: «-demo storm -hour 18 -days YES -place YES»
         let d = UserDefaults.standard
         let names: [String: Demo] = ["storm": .storm, "snow": .snow, "summer": .summer, "fog": .fog]
-        if let demo = d.string(forKey: "demo").flatMap({ names[$0] }) { model.show(demo) } else { model.showHere() }
         if d.object(forKey: "hour") != nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { if let s = model.scene { jump(to: d.double(forKey: "hour"), s) } }
         }
         if d.bool(forKey: "days") { DispatchQueue.main.asyncAfter(deadline: .now() + 4) { showDays = true } }
+        if d.bool(forKey: "place") { DispatchQueue.main.asyncAfter(deadline: .now() + 4) { showPlace = true } }
+        if let demo = d.string(forKey: "demo").flatMap({ names[$0] }) { return model.select(.demo(demo)) }
+        #endif
+        model.reload()
     }
 
     @ViewBuilder private func content(_ scene: WeatherScene) -> some View {
@@ -61,8 +69,9 @@ struct HomeView: View {
             footer(scene, p)
         }
         .padding(.horizontal, 20)
-        .padding(.bottom, 8)
-        .onChange(of: scene.now, initial: true) { jump(to: scene.now, scene, animated: false) }
+        .padding(.bottom, homeBar > 20 ? -14 : 4)   // Quelle rückt nahe an den Home-Balken
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { homeBar = $0 }
+        .onChange(of: "\(scene.id) \(scene.now)", initial: true) { jump(to: scene.now, scene, animated: false) }
         .modifier(Haptics(scene: scene, position: p))
         .sheet(isPresented: $showSource) { SourceView().presentationDetents([.medium, .large]).presentationDragIndicator(.visible) }
         .sheet(isPresented: $showDays) {
@@ -76,21 +85,24 @@ struct HomeView: View {
     }
 
     private func header(_ scene: WeatherScene) -> some View {
-        Menu {
-            Button { model.showHere() } label: { Label("Mein Standort", systemImage: "location") }
-            Section("Beispielwetter") {
-                ForEach(Demo.allCases) { demo in
-                    Button { model.show(demo) } label: { Label(demo.rawValue, systemImage: demo.symbol) }
-                }
-            }
-        } label: {
+        Button { showPlace = true } label: {
             HStack(spacing: 7) {
-                Image(systemName: model.demo == nil ? "location.fill" : "theatermasks.fill").font(.footnote)
+                Image(systemName: symbol(scene)).font(.footnote)
                 Text(scene.place).font(.headline).lineLimit(1)
                 Image(systemName: "chevron.down").font(.caption2.weight(.bold)).opacity(0.7)
             }
             .padding(.horizontal, 16).frame(minHeight: 44)
             .glass(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Zeigt Adresse, Messstation, Sonne, Mond und weitere Orte")
+    }
+
+    private func symbol(_ scene: WeatherScene) -> String {
+        switch model.selection {
+        case .demo: return "theatermasks.fill"
+        case .place: return "mappin"
+        case .here: return scene.notice == nil ? "location.fill" : "location.slash.fill"
         }
     }
 
@@ -133,17 +145,17 @@ struct HomeView: View {
             }
             .animation(.easeOut(duration: 0.2), value: p - scene.now > 0.4)
             TimeScrubber(scene: scene, position: $position, scroll: $scroll)
-                .id(scene.place)
-                .frame(height: 112)
-                .padding(.vertical, 12)
+                .id(scene.id)
+                .frame(height: TimeScrubber.height)
+                .padding(.top, 12)
                 .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
                 .glass(RoundedRectangle(cornerRadius: 30, style: .continuous))
             Button { showSource = true } label: {
                 HStack(spacing: 5) {
-                    Text(model.demo == nil ? "Quelle: MeteoSchweiz" : "Beispielwetter, keine echten Daten")
+                    Text(!model.isDemo ? "Quelle: MeteoSchweiz" : "Beispielwetter, keine echten Daten")
                     Image(systemName: "info.circle")
                 }
-                .font(.footnote).opacity(0.85).frame(minHeight: 32).contentShape(Rectangle())
+                .font(.footnote).opacity(0.85).frame(minHeight: 32).padding(.top, -8).contentShape(Rectangle())
             }
             .accessibilityHint("Zeigt Datenquelle und Lizenz")
         }
