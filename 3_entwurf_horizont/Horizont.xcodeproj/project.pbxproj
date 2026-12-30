@@ -10,6 +10,7 @@
 		0DD269AF61A376AF05981CFB /* Scene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78C4651741E7459736EB70D6 /* Scene.swift */; };
 		51FC0C5590F48219AD2252C2 /* SkyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 955BEB252850601B177F5562 /* SkyView.swift */; };
 		5A618240B72078948F722DFD /* Weather.swift in Sources */ = {isa = PBXBuildFile; fileRef = 081F31F6D18AD52A0E9DD5C6 /* Weather.swift */; };
+		6145F68DFA11A750570CC672 /* Moon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18A87EAA611833FBCCFEA5FE /* Moon.swift */; };
 		76180F23F672363A9169659D /* DaysView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E67DFDB336CA12BC89763FA0 /* DaysView.swift */; };
 		8E4EA47BB78CCC81F536A2CA /* TimeScrubber.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D6EC3628E5ECC7552A50354 /* TimeScrubber.swift */; };
 		98CC74736767B757B676FCD9 /* SkyState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15DC2AEBF529E921BB69A3D9 /* SkyState.swift */; };
@@ -24,6 +25,7 @@
 /* Begin PBXFileReference section */
 		081F31F6D18AD52A0E9DD5C6 /* Weather.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Weather.swift; sourceTree = "<group>"; };
 		15DC2AEBF529E921BB69A3D9 /* SkyState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyState.swift; sourceTree = "<group>"; };
+		18A87EAA611833FBCCFEA5FE /* Moon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Moon.swift; sourceTree = "<group>"; };
 		18A8825705126A3A25931AAE /* Sun.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sun.swift; sourceTree = "<group>"; };
 		227B20E5B3B551ADB6481004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		3D6EC3628E5ECC7552A50354 /* TimeScrubber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeScrubber.swift; sourceTree = "<group>"; };
@@ -75,6 +77,7 @@
 				777ED12CDC4D551022578F78 /* HomeView.swift */,
 				80D3034253C48F510166EE66 /* HorizontApp.swift */,
 				227B20E5B3B551ADB6481004 /* Info.plist */,
+				18A87EAA611833FBCCFEA5FE /* Moon.swift */,
 				78C4651741E7459736EB70D6 /* Scene.swift */,
 				15DC2AEBF529E921BB69A3D9 /* SkyState.swift */,
 				955BEB252850601B177F5562 /* SkyView.swift */,
@@ -148,6 +151,7 @@
 				D2D55AEFB65BAF338CFFC17E /* ForecastService.swift in Sources */,
 				C5D9AFDD0AC4838C1A459B10 /* HomeView.swift in Sources */,
 				B63DE9A5193182A6A498C9BB /* HorizontApp.swift in Sources */,
+				6145F68DFA11A750570CC672 /* Moon.swift in Sources */,
 				0DD269AF61A376AF05981CFB /* Scene.swift in Sources */,
 				98CC74736767B757B676FCD9 /* SkyState.swift in Sources */,
 				51FC0C5590F48219AD2252C2 /* SkyView.swift in Sources */,

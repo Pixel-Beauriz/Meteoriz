@@ -4,11 +4,13 @@ import SwiftUI
 /// überblendet, damit sich der Himmel beim Ziehen fliessend verändert.
 struct SkyState {
     var elevation = 20.0, azimuth = 180.0
+    var moon: Moon
     var cloud = 0.0, rain = 0.0, snow = 0.0, fog = 0.0, thunder = 0.0, wind = 5.0
 
     init(_ scene: WeatherScene, at p: Double) {
         let f = scene.forecast
         (elevation, azimuth) = Sun.position(at: f.date(at: p), lat: scene.lat, lon: scene.lon)
+        moon = Moon(at: f.date(at: p), lat: scene.lat, lon: scene.lon)
         // Jedes Piktogramm gilt für 3 Stunden: von Mitte zu Mitte überblenden
         let s = p / 3 - 0.5, k = s - s.rounded(.down)
         let a = f.weather(at: max(0, s.rounded(.down)) * 3), b = f.weather(at: (s.rounded(.down) + 1) * 3)

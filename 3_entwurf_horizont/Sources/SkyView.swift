@@ -68,13 +68,33 @@ struct SkyView: View {
             glow(c, 80, warm.color.opacity(0.55 * clear))
             disc(c, 25, warm.mix(RGB(0xFFFFFF), 0.45).color.opacity(clear * clear * min(1, clear * 3)))
         }
-        // Vereinfacht: ein Vollmond, der der Sonne gegenübersteht
-        if state.elevation < -4 {
-            let c = point(min(38, -state.elevation), (state.azimuth + 180).truncatingRemainder(dividingBy: 360))
-            let k = min(1, (-state.elevation - 4) / 6) * clear
-            glow(c, 90, Color(red: 0.75, green: 0.82, blue: 1).opacity(0.28 * k))
-            disc(c, 17, Color(red: 0.93, green: 0.95, blue: 1).opacity(k))
+        moon(g, point(min(62, state.moon.elevation), state.moon.azimuth), horizon, clear, glow)
+    }
+
+    /// Der Mond steht dort, wo er wirklich steht, mit der echten Phase. Die helle Seite zeigt zur Sonne.
+    private func moon(_ g: GraphicsContext, _ c: CGPoint, _ horizon: Double, _ clear: Double, _ glow: (CGPoint, Double, Color) -> Void) {
+        let m = state.moon, r = 22.0
+        guard m.elevation > -4 else { return }
+        let night = min(1, max(0, (4 - state.elevation) / 12))   // am Tag nur blass
+        let shown = clear * (0.4 + 0.6 * night)
+        glow(c, 95, Color(red: 0.75, green: 0.82, blue: 1).opacity(0.32 * m.illuminated * night * clear))
+        // Dunkle Seite: verdeckt die Sterne und schimmert nachts ganz schwach
+        let disc = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
+        let sky = state.top.mix(state.bottom, min(1, max(0, c.y / horizon)))
+        let dark = min(1, max(0, (-state.elevation - 5) / 6))
+        g.fill(disc, with: .color(sky.mix(RGB(0x8FA0C4), 0.10 * dark).color.opacity(dark * clear)))
+        // Beleuchtete Seite: aussen ein Halbkreis, innen die Licht-Schatten-Grenze (halbe Ellipse)
+        let edge = cos(m.elongation * .pi / 180)
+        var lit = Path()
+        for step in 0...80 {
+            let a = Double(step) / 40 * .pi - .pi / 2         // einmal herum, ab oben
+            let x = a <= .pi / 2 ? cos(a) : -cos(a) * edge
+            let q = CGPoint(x: x * r, y: sin(a) * r)
+            if step == 0 { lit.move(to: q) } else { lit.addLine(to: q) }
         }
+        lit.closeSubpath()
+        let turn = CGAffineTransform(translationX: c.x, y: c.y).rotated(by: m.litDirection - .pi / 2)
+        g.fill(lit.applying(turn), with: .color(Color(red: 0.95, green: 0.96, blue: 1).opacity(shown)))
     }
 
     private func clouds(_ g: GraphicsContext, _ size: CGSize, _ time: Double) {
