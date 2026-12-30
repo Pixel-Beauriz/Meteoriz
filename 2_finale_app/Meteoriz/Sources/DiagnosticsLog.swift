@@ -1,5 +1,34 @@
 import Foundation
 import Combine
+import UIKit
+
+/// Welche App-Version gerade läuft, für das Debug-Log. Die Versionsnummer bleibt zwischen
+/// Test-Installationen oft gleich, darum gehört der Zeitpunkt des Builds dazu.
+enum AppVersion {
+    static let text: String = {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        #if DEBUG
+        let kind = "Testversion"
+        #else
+        let kind = "Store-Version"
+        #endif
+        return "Meteoriz \(version) (\(build)) · \(kind)"
+    }()
+
+    static let details: String = {
+        let system = "iOS \(UIDevice.current.systemVersion)"
+        guard let path = Bundle.main.executablePath,
+              let date = try? FileManager.default.attributesOfItem(atPath: path)[.modificationDate] as? Date else {
+            return system
+        }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_CH")
+        formatter.dateFormat = "dd.MM.yyyy, HH:mm"
+        return "Erstellt am \(formatter.string(from: date)) · \(system)"
+    }()
+}
 
 struct DiagnosticEntry: Identifiable {
     enum Level: String {
@@ -88,7 +117,8 @@ final class DiagnosticsLog: ObservableObject {
     var exportText: String {
         let formatter = DateFormatter()
         formatter.dateFormat = "HH:mm:ss"
-        return entries.map { "[\(formatter.string(from: $0.date))] \($0.level.rawValue) · \($0.source): \($0.message)" }
+        let header = "\(AppVersion.text)\n\(AppVersion.details)\n\n"
+        return header + entries.map { "[\(formatter.string(from: $0.date))] \($0.level.rawValue) · \($0.source): \($0.message)" }
             .joined(separator: "\n")
     }
 }

@@ -47,6 +47,18 @@ struct DebugLogView: View {
                     }
                 }
             }
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 2) {
+                    Text(AppVersion.text)
+                        .fontWeight(.semibold)
+                    Text(AppVersion.details)
+                }
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
+                .background(.bar)
+            }
             .navigationTitle("Debug-Log")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

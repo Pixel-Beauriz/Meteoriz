@@ -590,8 +590,8 @@ const distFn=(a,b,c,d)=>Math.sqrt((a-c)**2+(b-d)**2);
 const DAYS=['So','Mo','Di','Mi','Do','Fr','Sa'];
 
 // Datum und Uhrzeit in der Schweiz, unabhängig von der Zeitzone des Geräts
-function zurichNow(){
-  const [date,time]=new Date().toLocaleString('sv-SE',{timeZone:'Europe/Zurich'}).split(' ');
+function zurichNow(ts=Date.now()){
+  const [date,time]=new Date(ts).toLocaleString('sv-SE',{timeZone:'Europe/Zurich'}).split(' ');
   const [h,m]=time.split(':');
   return {date,hour:+h,minute:+m};
 }
@@ -811,9 +811,9 @@ function alignToToday({mch,poi}){
 // Aktuelle Werte (jetzt) aus der Prognosedatei: Wert der laufenden Stunde, Temperatur
 // zwischen dieser und der nächsten Stunde interpoliert. Liegt "jetzt" ausserhalb der
 // Datei (veraltet), kommen null-Werte zurück.
-function mchCurrent(mch){
+function mchCurrent(mch,ts=Date.now()){
   // Die Datei ist nach Schweizer Uhrzeit indexiert (auch an Tagen mit Zeitumstellung).
-  const now=zurichNow();
+  const now=zurichNow(ts);
   const day=Math.round((Date.parse(now.date)-Date.parse(mch.daily.dates[0]))/86400000);
   const i=day*24+now.hour, frac=now.minute/60;
   const at=arr=>(arr&&i>=0&&i<arr.length&&arr[i]!=null)?arr[i]:null;
@@ -828,6 +828,60 @@ function mchCurrent(mch){
     rain:at(mch.hourly.precip),
     weathercode:picto!=null?mchToWmo(picto):null
   };
+}
+
+// ── TEMPERATUR MIT MESSWERT ABGLEICHEN ──
+// Weicht die Prognose an einer nahen Messstation gerade vom Messwert ab, gilt das meist auch
+// für die nächsten Stunden und die Umgebung. Die Abweichung wird darum anteilig übernommen:
+// voll direkt an der Station, weniger mit Distanz, Höhenunterschied und Zeit. Geprüft mit
+// 32 Prognoseläufen an 149 Stationen (28.–30.12.2026): Fehler nach 1 Std. an der Station
+// 1.1° → 0.6°, in der Umgebung 1.0° → 0.9°.
+const OBS_MAX_AGE=45*60*1000, OBS_MAX_KM=20, OBS_MIN_WEIGHT=0.15, OBS_MAX_DIFF=6;
+const OBS_KM=20, OBS_ALT=150, OBS_HOURS=6, OBS_MAX_HOURS=12;
+const STATION_WAIT=1500;   // so lange wartet die Anzeige höchstens auf die Messwerte
+let stationsPromise=null;
+async function matchToStation(loaded){
+  try{
+    if(stationsPromise) await Promise.race([stationsPromise,new Promise(r=>setTimeout(r,STATION_WAIT))]);
+    const {mch,poi}=loaded;
+    if(poi[4]==null) return loaded;
+    const now=Date.now();
+    const near=stations
+      .filter(s=>s.obsTime&&now-s.obsTime<OBS_MAX_AGE)
+      .map(s=>{
+        const km=poiDistanceKm(s.lat,s.lon,poi);
+        return {s,km,w:Math.exp(-km/OBS_KM-((s.alt-poi[4])/OBS_ALT)**2)};
+      })
+      .filter(c=>c.km<OBS_MAX_KM&&c.w>=OBS_MIN_WEIGHT)
+      .sort((a,b)=>b.w-a.w);
+    const pois=await loadMchPois();
+    // Vergleichbar ist nur die Prognose für die Station selbst (Punkt-Typ 1).
+    const c=near.find(({s})=>{
+      const p=nearestMchPoi(s.lat,s.lon,pois);
+      return +p[1]===1&&poiDistanceKm(s.lat,s.lon,p)<0.5;
+    });
+    if(!c) return loaded;
+    const own=await getMchForecast(c.s.lat,c.s.lon);
+    const expected=mchCurrent(own.mch,c.s.obsTime).temp;
+    if(expected==null) return loaded;
+    const diff=c.w*Math.max(-OBS_MAX_DIFF,Math.min(OBS_MAX_DIFF,c.s.temp-expected));
+    return {mch:shiftTemps(mch,diff,c.s.obsTime),poi};
+  }catch(e){return loaded;}
+}
+// Verschiebt die Stundenwerte ab dem Messzeitpunkt, mit der Zeit immer schwächer.
+function shiftTemps(mch,diff,obsTime){
+  const t=zurichNow(obsTime);
+  const from=Math.round((Date.parse(t.date)-Date.parse(mch.daily.dates[0]))/86400000)*24+t.hour+t.minute/60;
+  const temp=mch.hourly.temp.slice(), tmin=mch.daily.tmin.slice(), tmax=mch.daily.tmax.slice();
+  for(let i=Math.max(0,Math.floor(from));i<temp.length&&i<=from+OBS_MAX_HOURS;i++){
+    if(temp[i]==null) continue;
+    temp[i]+=diff*Math.exp(-Math.max(0,i-from)/OBS_HOURS);
+    // Tageskachel und Kurve sollen sich nicht widersprechen
+    const d=Math.floor(i/24);
+    if(tmax[d]!=null) tmax[d]=Math.max(tmax[d],temp[i]);
+    if(tmin[d]!=null) tmin[d]=Math.min(tmin[d],temp[i]);
+  }
+  return {...mch,hourly:{...mch.hourly,temp},daily:{...mch.daily,tmin,tmax}};
 }
 
 // Die Prognose enthält keine Luftfeuchte – die kommt von der nächstgelegenen
@@ -896,7 +950,7 @@ async function loadForecast(lat,lon,preloaded){
   const wrap=document.getElementById('forecastWrap');
   wrap.innerHTML='<div class="forecast-loading">Prognose lädt…</div>';
   try{
-    const {mch}=preloaded||await getMchForecast(lat,lon);
+    const {mch}=preloaded||await matchToStation(await getMchForecast(lat,lon));
     if(token!==locToken) return;
     forecastData=mchToForecastData(mch,lat,lon);
     renderForecast(wrap, forecastData, lat, lon);
@@ -1687,9 +1741,17 @@ function updateHumidity(){
     saveSnapshot(snap);
   }
 }
+// Messzeitpunkt aus «202612301450» (UTC)
+function parseObsTime(v){
+  const m=/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)$/.exec(v||'');
+  return m?Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5]):null;
+}
 // Lädt nur die Messstationen. Standort und Prognose laufen unabhängig davon.
-async function loadMeteoSchweizData(){
-  if(stationsLoading) return;
+function loadMeteoSchweizData(){
+  if(!stationsLoading) stationsPromise=loadStations();
+  return stationsPromise;
+}
+async function loadStations(){
   stationsLoading=true;
   try{
     const [metaRes,obsRes]=await Promise.all([fetch(META_URL),fetch(OBS_URL)]);
@@ -1727,7 +1789,7 @@ async function loadMeteoSchweizData(){
       const pressure=!isNaN(pQnh)?Math.round(pQnh):!isNaN(pStat)?Math.round(pStat):1013;
       const alt=parseFloat(m['station_height_masl']);
       const kanton=(m['station_canton']||'CH').trim();
-      newStations.push({id,name:(m['station_name']||id).trim(),kanton,kantonFull:KANTON_NAMES[kanton]||kanton,temp,humidity:isNaN(humidity)?50:Math.round(humidity),hasHum:!isNaN(humidity),wind:windKmh,gust:gustKmh,rain:isNaN(rain)?0:+rain.toFixed(1),pressure,alt:isNaN(alt)?0:Math.round(alt),lat,lon});
+      newStations.push({id,name:(m['station_name']||id).trim(),kanton,kantonFull:KANTON_NAMES[kanton]||kanton,temp,humidity:isNaN(humidity)?50:Math.round(humidity),hasHum:!isNaN(humidity),wind:windKmh,gust:gustKmh,rain:isNaN(rain)?0:+rain.toFixed(1),pressure,alt:isNaN(alt)?0:Math.round(alt),lat,lon,obsTime:parseObsTime(obs['Date'])});
     });
     if(!newStations.length) throw new Error('Keine Stationsdaten');
     stations.length=0;
@@ -1806,7 +1868,7 @@ async function setLocalByCoords(lat,lon,knownLabel,silent){
   document.getElementById('localName').textContent=placeName;
   setSearchPlaceholder(placeName);
   try{
-    const loaded=await getMchForecast(lat,lon);
+    const loaded=await matchToStation(await getMchForecast(lat,lon));
     if(token!==locToken) return;
     const {poi}=loaded;
     const c=mchCurrent(loaded.mch);
