@@ -5,7 +5,7 @@ import SwiftUI
 struct SkyState {
     var elevation = 20.0, azimuth = 180.0
     var moon: Moon
-    var cloud = 0.0, rain = 0.0, snow = 0.0, fog = 0.0, thunder = 0.0, wind = 5.0
+    var cloud = 0.0, rain = 0.0, snow = 0.0, fog = 0.0, thunder = 0.0, lightning = 0.0, wind = 5.0
 
     init(_ scene: WeatherScene, at p: Double) {
         let f = scene.forecast
@@ -27,14 +27,17 @@ struct SkyState {
         }
         fog = mix { $0 == .fog ? 1 : 0 }
         thunder = mix { $0 == .thunder ? 1 : 0 }
-        let solid = mix { $0 == .snow ? 1 : 0 }
-        // Übergang in den ersten 20 Minuten der Stunde: so regnet es nie, solange der Text «trocken» sagt
-        let h = min(1, (p - p.rounded(.down)) * 3)
-        func fall(_ q: Double) -> Double { f.isWet(Int(q)) ? f.precipitation(at: q) : 0 }
-        let mm = (p >= 1 ? fall(p - 1) : fall(p)) * (1 - h) + fall(p) * h
-        let strength = min(1, sqrt(mm / 4))
-        rain = strength * (1 - solid)
-        snow = strength * solid
+        // Regen, Schnee und Blitze gelten wie der Text für die ganze Stunde. Überblendet wird erst
+        // an ihrem Ende, weil der Regler auf der vollen Stunde einrastet: 20 Minuten lang, vor
+        // einsetzendem Niederschlag nur 5, damit es bei «trocken» nicht schon lange regnet.
+        let hour = Int(p), lead = f.isWet(hour) ? 1.0 / 3 : 1.0 / 12
+        let h = max(0, (p - Double(hour) - (1 - lead)) / lead)
+        func blend(_ v: (Int) -> Double) -> Double { v(hour) + (v(hour + 1) - v(hour)) * h }
+        func strength(_ i: Int) -> Double { f.isWet(i) ? min(1, sqrt(f.precipitation(at: Double(i)) / 4)) : 0 }
+        func weather(_ i: Int) -> Weather { f.weather(at: Double(i)) }
+        rain = blend { weather($0) == .snow ? 0 : strength($0) }
+        snow = blend { weather($0) == .snow ? strength($0) : 0 }
+        lightning = blend { weather($0) == .thunder ? 1 : 0 }
         wind = f.wind(at: p) ?? 5
     }
 

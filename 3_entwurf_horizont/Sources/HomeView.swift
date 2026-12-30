@@ -185,11 +185,12 @@ private struct Haptics: ViewModifier {
 extension View {
     /// Echtes Liquid Glass ab iOS 26, sonst das bisherige Milchglas. «Transparenz reduzieren»
     /// berücksichtigt iOS bei beiden selbst.
+    /// Die ganze Glasfläche reagiert auf Antippen, nicht nur Schrift und Symbol darin.
     @ViewBuilder func glass<S: Shape>(_ shape: S) -> some View {
         if #available(iOS 26, *) {
-            glassEffect(.regular.interactive(), in: shape)
+            glassEffect(.regular.interactive(), in: shape).contentShape(shape)
         } else {
-            background(.ultraThinMaterial, in: shape)
+            background(.ultraThinMaterial, in: shape).contentShape(shape)
         }
     }
 }

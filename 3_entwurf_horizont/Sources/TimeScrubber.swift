@@ -29,7 +29,9 @@ struct TimeScrubber: View {
             .scrollTargetBehavior(HourSnap())
             .scrollPosition($scroll)
             .onScrollGeometryChange(for: Double.self) { $0.contentOffset.x + $0.contentInsets.leading } action: { _, x in
-                position = min(Double(end), max(scene.now, Double(start) + x / Self.step))
+                // Bildschirmpunkte sind gerundet: knapp neben der vollen Stunde gilt die volle Stunde
+                let raw = Double(start) + x / Self.step, full = raw.rounded()
+                position = min(Double(end), max(scene.now, abs(raw - full) < 0.03 ? full : raw))
             }
             .overlay {
                 Capsule().fill(.white).frame(width: 3).padding(.top, 2).padding(.bottom, Self.labels + Self.grip + 2)

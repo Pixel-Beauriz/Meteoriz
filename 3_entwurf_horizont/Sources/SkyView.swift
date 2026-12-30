@@ -177,7 +177,7 @@ struct SkyView: View {
     /// Höchstens alle 5 Sekunden ein Blitz oder Wetterleuchten, bei «Bewegung reduzieren» keines.
     /// Liefert die Nummer des Blitzes und die Sekunden seit dem Einschlag.
     private func strike(_ time: Double) -> (Int, Double)? {
-        guard !reduceMotion, state.thunder > 0.4 else { return nil }
+        guard !reduceMotion, state.lightning > 0.5 else { return nil }
         let slot = Int(time / 5), t = time - Double(slot) * 5 - noise(slot, 17) * 3
         // Jeder zweite Abschnitt blitzt sicher, die übrigen manchmal: nie länger als rund 13 Sekunden Pause
         return (slot % 2 == 0 || noise(slot, 18) > 0.4) && t > 0 && t < 0.9 ? (slot, t) : nil
