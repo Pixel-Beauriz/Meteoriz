@@ -16,6 +16,7 @@ targets:
     deploymentTarget: "16.0"
     sources:
       - path: Sources
+      - path: Shared
       - path: Resources/Web
         type: folder
         buildPhase: resources
@@ -33,6 +34,12 @@ targets:
         DEVELOPMENT_ASSET_PATHS: ""
         ENABLE_PREVIEWS: YES
         GENERATE_INFOPLIST_FILE: NO
+    dependencies:
+      - target: MeteorizWidget
+    entitlements:
+      path: Sources/Meteoriz.entitlements
+      properties:
+        com.apple.security.application-groups: [group.ch.beuckmann.meteoriz]
     info:
       path: Sources/Info.plist
       properties:
@@ -48,6 +55,35 @@ targets:
         NSLocationWhenInUseUsageDescription: "Meteoriz verwendet deinen Standort, um dir die aktuelle Temperatur und Wetterprognose für genau deinen Standort anzuzeigen. Ohne Freigabe zeigt die App ersatzweise die Station mit der höchsten Tagestemperatur in der Schweiz."
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+  MeteorizWidget:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: Widget
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ch.beuckmann.meteoriz.widget
+        PRODUCT_NAME: MeteorizWidget
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: T74MS2C433
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+    entitlements:
+      path: Widget/MeteorizWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.ch.beuckmann.meteoriz]
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Meteoriz
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
 schemes:
   Meteoriz:
     build:

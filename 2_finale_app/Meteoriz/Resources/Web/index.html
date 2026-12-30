@@ -867,7 +867,8 @@ async function matchToStation(loaded){
     const expected=mchCurrent(own.mch,c.s.obsTime).temp;
     if(expected==null) return loaded;
     const diff=c.w*Math.max(-OBS_MAX_DIFF,Math.min(OBS_MAX_DIFF,c.s.temp-expected));
-    return {mch:shiftTemps(mch,diff,c.s.obsTime),poi};
+    const sp=nearestMchPoi(c.s.lat,c.s.lon,pois);
+    return {mch:shiftTemps(mch,diff,c.s.obsTime),poi,station:{id:c.s.id,key:sp[0]+'-'+sp[1],weight:c.w}};
   }catch(e){return loaded;}
 }
 // Verschiebt die Stundenwerte ab dem Messzeitpunkt, mit der Zeit immer schwächer.
@@ -1042,7 +1043,7 @@ document.addEventListener('DOMContentLoaded',renderLookPicker);
 
 // Swiss ist hell: Statusleiste und Hintergrund der nativen App müssen dazu passen.
 function reportLook(){
-  try{window.webkit?.messageHandlers?.diagBridge?.postMessage({type:'look',light:currentLook()==='swiss'});}catch(e){}
+  try{window.webkit?.messageHandlers?.diagBridge?.postMessage({type:'look',look:currentLook(),light:currentLook()==='swiss'});}catch(e){}
 }
 reportLook();
 
@@ -1429,6 +1430,12 @@ window.appRefresh=function(){
 function notifyNativeSuccess(){
   try{
     window.webkit?.messageHandlers?.diagBridge?.postMessage({type:'success'});
+  }catch(e){}
+}
+// Ort fürs Widget: es lädt die Prognose für denselben Punkt selbst nach.
+function reportPlace(lat,lon,name,own,{poi,station}){
+  try{
+    window.webkit?.messageHandlers?.diagBridge?.postMessage({type:'place',place:{key:poi[0]+'-'+poi[1],name,lat,lon,own,...(station?{station}:{})}});
   }catch(e){}
 }
 function setGeoText(t){const e=document.getElementById('geoStatusText');if(e)e.textContent=t;}
@@ -1918,6 +1925,7 @@ async function setLocalByCoords(lat,lon,knownLabel,silent){
     renderModules();
     notifyNativeSuccess();
     snapshotCurrent(lat,lon,knownLabel,temp,virt,loaded.mch);
+    reportPlace(lat,lon,placeName,!knownLabel,loaded);
   }catch(e){
     if(token!==locToken) return;
     if(e instanceof OutsideError){showOutside(placeName);return;}

@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import WebKit
+import WidgetKit
 
 struct WeatherWebView: UIViewRepresentable {
     @ObservedObject var diagnostics: DiagnosticsLog
@@ -208,12 +209,30 @@ struct WeatherWebView: UIViewRepresentable {
                 } else if let dict = message.body as? [String: Any], dict["type"] as? String == "look",
                           let light = dict["light"] as? Bool {
                     if refreshState.isLightLook != light { refreshState.isLightLook = light }
+                    if let look = dict["look"] as? String, look != WidgetStore.look {
+                        WidgetStore.look = look
+                        WidgetCenter.shared.reloadAllTimelines()
+                    }
+                } else if let dict = message.body as? [String: Any], dict["type"] as? String == "place",
+                          let place = dict["place"] {
+                    updateWidgetPlace(place)
                 } else if let text = message.body as? String {
                     diagnostics.log(.error, source: "JavaScript", text)
                 }
             default:
                 break
             }
+        }
+
+        /// Das Widget zeigt den eigenen Standort. Ein gesuchter Ort kommt nur zum Zug, solange
+        /// kein eigener bekannt ist (z.B. ohne Standortfreigabe).
+        private func updateWidgetPlace(_ body: Any) {
+            guard JSONSerialization.isValidJSONObject(body),
+                  let data = try? JSONSerialization.data(withJSONObject: body),
+                  let place = try? JSONDecoder().decode(ForecastPlace.self, from: data) else { return }
+            if !place.own, WidgetStore.place?.own == true { return }
+            WidgetStore.place = place
+            WidgetCenter.shared.reloadAllTimelines()
         }
 
         // MARK: WKNavigationDelegate
