@@ -5,7 +5,13 @@ on:
     # 20 nach jeder vollen Stunde – etwas Vorlauf, damit MeteoSchweiz den
     # neuen Prognoselauf sicher fertig veröffentlicht hat.
     - cron: '20 * * * *'
+  # Wird stündlich vom Cloudflare Worker angestossen (siehe cloudflare/).
   workflow_dispatch: {}
+
+# Nie zwei Abrufe gleichzeitig: Ein neuer wartet, bis der laufende fertig ist.
+concurrency:
+  group: update-forecast-data
+  cancel-in-progress: false
 
 jobs:
   build:
