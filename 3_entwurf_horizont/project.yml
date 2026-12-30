@@ -25,9 +25,11 @@ targets:
       path: Sources/Info.plist
       properties:
         CFBundleDisplayName: Horizont
-        CFBundleShortVersionString: "0.1"
+        CFBundleShortVersionString: "1.0"
         CFBundleVersion: "1"
         LSRequiresIPhoneOS: true
+        LSApplicationCategoryType: public.app-category.weather
+        ITSAppUsesNonExemptEncryption: false   # nur normales HTTPS
         UILaunchScreen: {}
         NSLocationWhenInUseUsageDescription: "Horizont zeigt den Himmel und die Prognose an deinem Standort."
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
