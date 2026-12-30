@@ -27,7 +27,7 @@ struct ContentView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
                 .background(.ultraThinMaterial, in: Capsule())
-                .background(Color.black.opacity(0.4), in: Capsule())
+                .background(Color.black.opacity(refreshState.isLightLook ? 0.75 : 0.4), in: Capsule())
                 .padding(.top, 12)
                 .transition(.move(edge: .top).combined(with: .opacity))
                 .animation(.easeOut(duration: 0.2), value: refreshState.isRefreshing)
@@ -58,7 +58,7 @@ struct ContentView: View {
                             .font(.system(size: 13))
                             .padding(10)
                     }
-                    .foregroundStyle(.white.opacity(0.12))
+                    .foregroundStyle(refreshState.isLightLook ? Color.black.opacity(0.25) : Color.white.opacity(0.12))
                 }
             }
             #endif
@@ -68,8 +68,9 @@ struct ContentView: View {
             // ZStack), damit sie auch hinter Statusleiste/Dynamic Island und der
             // Home-Indicator-Zone durchscheint, während der eigentliche Inhalt weiter
             // innerhalb der sicheren Bereiche bleibt.
-            Color(red: 6/255, green: 8/255, blue: 13/255).ignoresSafeArea()
+            Color(WeatherWebView.backgroundColor(light: refreshState.isLightLook)).ignoresSafeArea()
         )
+        .preferredColorScheme(refreshState.isLightLook ? .light : .dark)
         .sheet(isPresented: $showDebugLog) {
             DebugLogView(diagnostics: diagnostics)
         }

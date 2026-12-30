@@ -6,7 +6,9 @@ struct WeatherWebView: UIViewRepresentable {
     @ObservedObject var diagnostics: DiagnosticsLog
     @ObservedObject var refreshState: RefreshState
 
-    private static let backgroundColor = UIColor(red: 6/255, green: 8/255, blue: 13/255, alpha: 1)
+    static func backgroundColor(light: Bool) -> UIColor {
+        light ? .white : UIColor(red: 6/255, green: 8/255, blue: 13/255, alpha: 1)
+    }
 
     func makeCoordinator() -> Coordinator {
         Coordinator(diagnostics: diagnostics, refreshState: refreshState)
@@ -36,19 +38,12 @@ struct WeatherWebView: UIViewRepresentable {
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
         webView.isOpaque = false
-        webView.backgroundColor = Self.backgroundColor
-        webView.scrollView.backgroundColor = Self.backgroundColor
         // Gummiband-Scrollen (bounces) ist gewünscht; damit dabei nie ein falsch
         // eingefärbter Bereich unterhalb des Inhalts sichtbar wird, sorgt layout-fix.js
         // zusätzlich dafür, dass html/body immer exakt die Bildschirmhöhe ausfüllen.
         webView.scrollView.bounces = true
         webView.scrollView.alwaysBounceVertical = true
-        if #available(iOS 15.4, *) {
-            // Farbe, die WebKit unter dem Seiteninhalt zeigt (z.B. beim Laden oder in
-            // Sicherheitsabstands-Bereichen) – verhindert zuverlässiger als nur
-            // backgroundColor/scrollView.backgroundColor einen schwarzen Blitzer.
-            webView.underPageBackgroundColor = Self.backgroundColor
-        }
+        applyBackground(to: webView)
         #if DEBUG
         if #available(iOS 16.4, *) {
             webView.isInspectable = true
@@ -71,7 +66,19 @@ struct WeatherWebView: UIViewRepresentable {
         return webView
     }
 
-    func updateUIView(_ uiView: WKWebView, context: Context) {}
+    func updateUIView(_ uiView: WKWebView, context: Context) {
+        applyBackground(to: uiView)
+    }
+
+    private func applyBackground(to webView: WKWebView) {
+        let color = Self.backgroundColor(light: refreshState.isLightLook)
+        webView.backgroundColor = color
+        webView.scrollView.backgroundColor = color
+        // Farbe, die WebKit unter dem Seiteninhalt zeigt (z.B. beim Laden oder in
+        // Sicherheitsabstands-Bereichen) – verhindert zuverlässiger als nur
+        // backgroundColor/scrollView.backgroundColor einen falschfarbigen Blitzer.
+        webView.underPageBackgroundColor = color
+    }
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, UIGestureRecognizerDelegate {
         let diagnostics: DiagnosticsLog
@@ -198,6 +205,9 @@ struct WeatherWebView: UIViewRepresentable {
             case "diagBridge":
                 if let dict = message.body as? [String: Any], dict["type"] as? String == "success" {
                     diagnostics.reportSuccess()
+                } else if let dict = message.body as? [String: Any], dict["type"] as? String == "look",
+                          let light = dict["light"] as? Bool {
+                    if refreshState.isLightLook != light { refreshState.isLightLook = light }
                 } else if let text = message.body as? String {
                     diagnostics.log(.error, source: "JavaScript", text)
                 }

@@ -43,7 +43,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
         UIStatusBarStyle: UIStatusBarStyleLightContent
-        UIViewControllerBasedStatusBarAppearance: false
+        UIViewControllerBasedStatusBarAppearance: true
         UIUserInterfaceStyle: Dark
         NSLocationWhenInUseUsageDescription: "Meteoriz verwendet deinen Standort, um dir die aktuelle Temperatur und Wetterprognose für genau deinen Standort anzuzeigen. Ohne Freigabe zeigt die App ersatzweise die Station mit der höchsten Tagestemperatur in der Schweiz."
         UISupportedInterfaceOrientations:
