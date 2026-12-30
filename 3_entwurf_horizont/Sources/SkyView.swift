@@ -1,0 +1,163 @@
+import SwiftUI
+
+struct SkyView: View {
+    let state: SkyState
+    let position: Double
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 60, paused: reduceMotion)) { context in
+            // Kleine Zahl statt Sekunden seit 1970: sonst geht in der Rechnung Genauigkeit verloren
+            let time = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 100_000)
+            Canvas(rendersAsynchronously: false) { g, size in
+                draw(&g, size, time)
+            }
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+
+    private func noise(_ i: Int, _ k: Int) -> Double {
+        let v = sin(Double(i) * 127.1 + Double(k) * 311.7) * 43758.5453
+        return v - v.rounded(.down)
+    }
+
+    private func draw(_ g: inout GraphicsContext, _ size: CGSize, _ time: Double) {
+        let full = Path(CGRect(origin: .zero, size: size)), horizon = Double(size.height) * 0.70
+        g.fill(full, with: .linearGradient(Gradient(colors: [state.top.color, state.bottom.color]),
+                                           startPoint: .zero, endPoint: CGPoint(x: 0, y: horizon)))
+        stars(g, size, horizon, time)
+        lights(g, size, horizon)
+        clouds(g, size, time)
+        mountains(g, size, horizon)
+        if state.fog > 0.01 { mist(g, size, horizon, time) }
+        if state.rain > 0.02 { rainfall(g, size, time) }
+        if state.snow > 0.02 { snowfall(g, size, time) }
+        if state.thunder > 0.4 { flash(g, full, time) }
+    }
+
+    private func stars(_ g: GraphicsContext, _ size: CGSize, _ horizon: Double, _ time: Double) {
+        let visible = min(1, max(0, (-state.elevation - 5) / 9)) * (1 - state.cloud) * (1 - state.fog)
+        guard visible > 0.02 else { return }
+        for i in 0..<130 {
+            let r = 0.5 + noise(i, 3) * 1.1, twinkle = 0.75 + 0.25 * sin(time * (0.6 + noise(i, 4)) + Double(i))
+            let rect = CGRect(x: noise(i, 1) * size.width, y: noise(i, 2) * horizon, width: r * 2, height: r * 2)
+            g.fill(Path(ellipseIn: rect), with: .color(.white.opacity(visible * twinkle * (0.35 + noise(i, 5) * 0.65))))
+        }
+    }
+
+    /// Sonne und Mond laufen von Osten (links) nach Westen (rechts).
+    private func lights(_ g: GraphicsContext, _ size: CGSize, _ horizon: Double) {
+        func point(_ elevation: Double, _ azimuth: Double) -> CGPoint {
+            let x: Double = Double(size.width) * (azimuth - 55) / 250
+            let height: Double = horizon - Double(size.height) * 0.47   // bleibt unter dem Text
+            return CGPoint(x: x, y: horizon - elevation / 66 * height)
+        }
+        func disc(_ c: CGPoint, _ r: Double, _ color: Color) {
+            g.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)), with: .color(color))
+        }
+        func glow(_ c: CGPoint, _ r: Double, _ color: Color) {
+            g.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)),
+                   with: .radialGradient(Gradient(colors: [color, .clear]), center: c, startRadius: 0, endRadius: r))
+        }
+        let clear = (1 - state.cloud * 0.92) * (1 - state.fog * 0.75)
+        if state.elevation > -8 {
+            let c = point(state.elevation, state.azimuth), low = min(1, max(0, 1 - state.elevation / 18))
+            let warm = RGB(0xFFF3D0).mix(RGB(0xFFA45C), low)
+            glow(c, 230, warm.color.opacity((0.28 + 0.27 * low) * clear))
+            glow(c, 80, warm.color.opacity(0.55 * clear))
+            disc(c, 25, warm.mix(RGB(0xFFFFFF), 0.45).color.opacity(clear * clear * min(1, clear * 3)))
+        }
+        // Vereinfacht: ein Vollmond, der der Sonne gegenübersteht
+        if state.elevation < -4 {
+            let c = point(min(38, -state.elevation), (state.azimuth + 180).truncatingRemainder(dividingBy: 360))
+            let k = min(1, (-state.elevation - 4) / 6) * clear
+            glow(c, 90, Color(red: 0.75, green: 0.82, blue: 1).opacity(0.28 * k))
+            disc(c, 17, Color(red: 0.93, green: 0.95, blue: 1).opacity(k))
+        }
+    }
+
+    private func clouds(_ g: GraphicsContext, _ size: CGSize, _ time: Double) {
+        guard state.cloud > 0.03 else { return }
+        let d = state.daylight
+        let light = RGB(0x2B3547).mix(RGB(0xE6ECF2), d).mix(RGB(0x3A4352), max(state.rain * 0.55, state.thunder * 0.8))
+        g.drawLayer { layer in
+            layer.addFilter(.blur(radius: 16))
+            for i in 0..<12 {
+                // Mehr Bewölkung = mehr Wolken; jede blendet einzeln ein
+                let shown = min(1, max(0, state.cloud * 13 - Double(i)))
+                guard shown > 0 else { continue }
+                // Die Wolken ziehen mit der echten Zeit und mit dem Regler
+                let drift = noise(i, 7) + time * (0.002 + state.wind * 0.00012) + position * 0.045
+                let x = (drift - drift.rounded(.down)) * (size.width + 360) - 180
+                let y = size.height * (0.06 + noise(i, 8) * 0.44), w = 120 + noise(i, 9) * 130
+                for k in 0..<4 {
+                    let kx = x + (Double(k) - 1.5) * w * 0.3, h = w * (0.26 + noise(i * 5 + k, 10) * 0.2)
+                    layer.fill(Path(ellipseIn: CGRect(x: kx - w * 0.28, y: y - h / 2, width: w * 0.56, height: h)),
+                               with: .color(light.color.opacity(0.34 * shown)))
+                }
+            }
+        }
+    }
+
+    private func mountains(_ g: GraphicsContext, _ size: CGSize, _ horizon: Double) {
+        let near = RGB(0x070B14).mix(RGB(0x1C3042), state.daylight)
+        for layer in 0..<3 {
+            let depth = Double(layer), base = horizon + depth * size.height * 0.045
+            var path = Path()
+            path.move(to: CGPoint(x: 0, y: size.height))
+            for step in 0...80 {
+                let x = Double(step) / 80, u = x * (3.1 + depth * 1.3) + depth * 7.3
+                let ridge = abs(sin(u * 1.7)) * 0.5 + abs(sin(u * 3.9 + 1)) * 0.28 + abs(sin(u * 9.1 + 2)) * 0.10
+                path.addLine(to: CGPoint(x: x * size.width, y: base - ridge * size.height * (0.13 - depth * 0.03)))
+            }
+            path.addLine(to: CGPoint(x: size.width, y: size.height))
+            path.closeSubpath()
+            g.fill(path, with: .color(state.bottom.mix(near, 0.42 + depth * 0.27).color))
+        }
+    }
+
+    private func mist(_ g: GraphicsContext, _ size: CGSize, _ horizon: Double, _ time: Double) {
+        let c = RGB(0x2A3340).mix(RGB(0xB9C2CB), state.daylight)
+        g.drawLayer { layer in
+            layer.addFilter(.blur(radius: 34))
+            for i in 0..<6 {
+                let x = sin(time * 0.04 + Double(i) * 1.9) * 60, y = horizon - 150 + Double(i) * 48
+                layer.fill(Path(ellipseIn: CGRect(x: x - 120, y: y, width: size.width + 240, height: 80)),
+                           with: .color(c.color.opacity(0.42 * state.fog)))
+            }
+        }
+    }
+
+    private func rainfall(_ g: GraphicsContext, _ size: CGSize, _ time: Double) {
+        let slant = min(0.45, state.wind / 90)
+        for band in 0..<3 {   // drei Tiefen: hinten fein und langsam, vorne kräftig und schnell
+            var path = Path()
+            let b = Double(band), length = 11 + b * 9
+            for i in 0..<Int(110 * state.rain) {
+                let n = i + band * 1000, y = (noise(n, 11) + time * (1.1 + b * 0.35)).truncatingRemainder(dividingBy: 1) * (size.height + 60) - 30
+                let x = noise(n, 12) * (size.width + 260) - y * slant
+                path.move(to: CGPoint(x: x, y: y))
+                path.addLine(to: CGPoint(x: x - length * slant, y: y + length))
+            }
+            g.stroke(path, with: .color(.white.opacity(0.16 + b * 0.09)), style: StrokeStyle(lineWidth: 0.8 + b * 0.35, lineCap: .round))
+        }
+    }
+
+    private func snowfall(_ g: GraphicsContext, _ size: CGSize, _ time: Double) {
+        for i in 0..<Int(60 + 200 * state.snow) {
+            let r = 0.9 + noise(i, 13) * 2.4, fall = 0.035 + r * 0.018
+            let y = (noise(i, 14) + time * fall).truncatingRemainder(dividingBy: 1) * (size.height + 20) - 10
+            let x = noise(i, 15) * size.width + sin(time * 0.7 + Double(i)) * 14
+            g.fill(Path(ellipseIn: CGRect(x: x, y: y, width: r * 2, height: r * 2)), with: .color(.white.opacity(0.35 + noise(i, 16) * 0.5)))
+        }
+    }
+
+    /// Höchstens alle 5 Sekunden ein sanftes Wetterleuchten, bei «Bewegung reduzieren» keines.
+    private func flash(_ g: GraphicsContext, _ full: Path, _ time: Double) {
+        guard !reduceMotion else { return }
+        let slot = Int(time / 5), t = time - Double(slot) * 5 - noise(slot, 17) * 3
+        guard noise(slot, 18) > 0.35, t > 0, t < 0.9 else { return }
+        g.fill(full, with: .color(Color(red: 0.85, green: 0.88, blue: 1).opacity(0.34 * exp(-t * 5) * state.thunder)))
+    }
+}

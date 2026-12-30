@@ -1,0 +1,35 @@
+name: Horizont
+options:
+  bundleIdPrefix: ch.beuckmann
+targets:
+  Horizont:
+    type: application
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: Sources
+      - path: ../2_finale_app/Meteoriz/Shared
+        excludes: [WidgetStore.swift]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ch.beuckmann.meteoriz.horizont
+        PRODUCT_NAME: Horizont
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: T74MS2C433
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: Horizont
+        CFBundleShortVersionString: "0.1"
+        CFBundleVersion: "1"
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        NSLocationWhenInUseUsageDescription: "Horizont zeigt den Himmel und die Prognose an deinem Standort."
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+schemes:
+  Horizont:
+    build:
+      targets: {Horizont: all}
