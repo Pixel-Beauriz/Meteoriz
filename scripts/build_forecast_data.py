@@ -12,6 +12,7 @@ import csv
 import io
 import json
 import sys
+import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -72,11 +73,17 @@ def load_pois():
     return pois
 
 
-def latest_stac_item():
-    today = datetime.now(timezone.utc).strftime("%Y%m%d")
-    item_url = f"{STAC_BASE}/collections/{COLLECTION}/items/{today}-ch"
+def complete_run_of_day(day: str):
+    """(assets, run) des neusten vollständigen Laufs dieses UTC-Tages, sonst None."""
+    item_url = f"{STAC_BASE}/collections/{COLLECTION}/items/{day}-ch"
     print(f"Lade STAC-Item: {item_url}")
-    item = json.loads(fetch(item_url))
+    try:
+        item = json.loads(fetch(item_url))
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            raise
+        print("  Tages-Item existiert noch nicht")
+        return None
     assets = item["assets"]
 
     # Params pro Lauf sammeln, damit wir NICHT einfach den zeitlich neusten
@@ -95,11 +102,23 @@ def latest_stac_item():
         run for run, params in params_by_run.items() if REQUIRED_PARAMS <= params
     )
     if not complete_runs:
-        raise RuntimeError("Kein Lauf mit allen benötigten Parametern vollständig verfügbar")
+        print(f"  kein vollständiger Lauf ({len(params_by_run)} Läufe, {len(assets)} Dateien)")
+        return None
     latest_run = complete_runs[-1]
     print(f"  neuster VOLLSTÄNDIGER Lauf: {latest_run} "
-          f"({len(params_by_run)} Läufe heute total, {len(assets)} Dateien)")
+          f"({len(params_by_run)} Läufe an diesem Tag, {len(assets)} Dateien)")
     return assets, latest_run
+
+
+def latest_stac_item():
+    # Kurz nach Mitternacht UTC ist der erste Lauf des neuen Tages oft noch
+    # nicht fertig veröffentlicht. Dann den letzten Lauf von gestern nehmen.
+    now = datetime.now(timezone.utc)
+    for days_back in (0, 1):
+        found = complete_run_of_day((now - timedelta(days=days_back)).strftime("%Y%m%d"))
+        if found:
+            return found
+    raise RuntimeError("Kein Lauf mit allen benötigten Parametern vollständig verfügbar")
 
 
 def asset_url(assets, run, param):
