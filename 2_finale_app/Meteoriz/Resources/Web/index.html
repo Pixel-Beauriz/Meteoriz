@@ -60,7 +60,10 @@ body.view-stations .stations-view{display:block}
 .local-card-label{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:4px;color:var(--accent);text-transform:uppercase;margin-bottom:2px;display:flex;align-items:center;gap:8px;flex-shrink:0}
 .local-card-label::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent);animation:livePulse 2s ease infinite;flex-shrink:0}
 .local-card-geo{display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:0}
-.local-station-name{font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--text);line-height:1;margin-bottom:2px}
+.local-station-name{font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--text);line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  /* Innenabstand mit gleich grossem Gegenabstand: overflow:hidden soll weder Unterlängen noch Umlautpunkte abschneiden */
+  padding:.15em 0;margin:-.15em 0 calc(2px - .15em)}
+.local-card-header>div:first-child{flex:1;min-width:0}
 .local-station-meta{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted2);letter-spacing:2px;margin-bottom:4px}
 .local-temp-row{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:4px}
 .local-temp-big{font-family:'Bebas Neue',sans-serif;font-size:64px;line-height:1}
@@ -415,12 +418,10 @@ html[data-look=swiss] .mobile-location-input{font-size:17px;font-weight:500;lett
 html[data-look=swiss] .suggest-dropdown{background:#fff;border:1px solid #000;border-radius:0;box-shadow:none}
 html[data-look=swiss] .suggest-item{font-size:15px;letter-spacing:0;color:var(--muted2)}
 html[data-look=swiss] .suggest-item:hover,html[data-look=swiss] .suggest-item.highlight{background:var(--accent);color:#fff}
-html[data-look=swiss] .local-station-name{font-size:34px;font-weight:700;letter-spacing:-.025em;line-height:1.04;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html[data-look=swiss] .local-card-header>div:first-child{flex:1;min-width:0}
-html[data-look=swiss] .local-station-name::before{content:'';display:block;width:44px;height:8px;background:var(--accent);margin-bottom:14px}
+html[data-look=swiss] .local-station-name{font-size:34px;font-weight:700;letter-spacing:-.025em;line-height:1.3}
 html[data-look=swiss] .local-temp-big{font-size:clamp(79px,27.9vw,119px);font-weight:700;letter-spacing:-.035em;font-variant-numeric:proportional-nums;font-feature-settings:'pnum' 1,'kern' 1;line-height:.92;color:#000;margin:8px 0 0 -4px}
 html[data-look=swiss] .forecast-wrap{border-top:0;margin-top:26px;padding-top:0}
-html[data-look=swiss] .forecast-title{font-size:11px;font-weight:700;letter-spacing:.14em;color:#000;border-top:2px solid #000;padding-top:9px;margin-bottom:0}
+html[data-look=swiss] .forecast-title{font-size:11px;font-weight:700;letter-spacing:.14em;color:#000;border-top:2px solid #000;padding-top:9px;margin-bottom:8px}
 html[data-look=swiss] .days-row{gap:0;padding-bottom:0}
 html[data-look=swiss] .day-cell{background:transparent;border:0;border-top:5px solid transparent;border-left:1px solid var(--border);border-radius:0;padding:14px 12px 16px;gap:6px;align-items:flex-start}
 html[data-look=swiss] .day-cell:first-child{border-left:0;padding-left:0}
@@ -1045,14 +1046,14 @@ function reportLook(){
 }
 reportLook();
 
-// Swiss zeigt den Ort immer auf einer Zeile: lange Adressen werden kleiner gesetzt.
+// Der Ort steht immer auf einer Zeile: lange Adressen werden kleiner gesetzt.
 // Reicht auch die kleinste Schrift nicht, kürzt das CSS mit «…».
 const NAME_MIN_PX=18;
 function fitName(){
   const el=document.getElementById('localName');
   if(!el||!el.style) return;
   el.style.fontSize='';
-  if(currentLook()!=='swiss'||!(el.scrollWidth>el.clientWidth)) return;
+  if(!(el.scrollWidth>el.clientWidth)) return;
   let px=Math.floor(parseFloat(getComputedStyle(el).fontSize)*el.clientWidth/el.scrollWidth*2)/2;
   px=Math.max(NAME_MIN_PX,px);
   el.style.fontSize=px+'px';
