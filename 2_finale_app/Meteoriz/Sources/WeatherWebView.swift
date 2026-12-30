@@ -139,7 +139,7 @@ struct WeatherWebView: UIViewRepresentable {
         private func triggerRefresh() {
             DispatchQueue.main.async { self.refreshState.isRefreshing = true }
             webView?.evaluateJavaScript(
-                "window.requestGeo && window.requestGeo(); window.loadMeteoSchweizData && window.loadMeteoSchweizData();",
+                "window.appRefresh && window.appRefresh();",
                 completionHandler: nil
             )
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in

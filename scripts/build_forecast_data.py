@@ -41,6 +41,13 @@ DAILY_PARAMS = {"tre200pn": "tmin", "tre200px": "tmax"}
 DAILY_PICTO_PARAM = "jp2000d0"
 REQUIRED_PARAMS = set(HOURLY_PARAMS) | set(DAILY_PARAMS) | {PICTO3H_PARAM, DAILY_PICTO_PARAM}
 
+# MeteoSchweiz-Zeitstempel bezeichnen immer das ENDE des Zeitraums (12:00 = Regen
+# von 11 bis 12 Uhr, Piktogramm von 9 bis 12 Uhr). Die App liest Index i dagegen als
+# «ab Stunde i». Deshalb wird hier der Wert geholt, dessen Zeitraum bei i BEGINNT.
+# Die Temperatur bleibt unverschoben: Als Kurvenpunkt passt das Stundenmittel so am besten.
+AHEAD_1H = timedelta(hours=1)
+AHEAD_3H = timedelta(hours=3)
+
 OUT_DIR = Path(__file__).resolve().parent.parent / "data" / "forecasts"
 
 
@@ -221,13 +228,13 @@ def main():
             "start": start_local.isoformat(),
             "hourly": {
                 "temp": trim_trailing_none([round_or_none(temp_series.get(t), 1) for t in hourly_targets]),
-                "precip": trim_trailing_none([round_or_none(precip_series.get(t), 2) for t in hourly_targets]),
-                "wind": trim_trailing_none([round_or_none(wind_series.get(t), 0) for t in hourly_targets]),
-                "gust": trim_trailing_none([round_or_none(gust_series.get(t), 0) for t in hourly_targets]),
-                "prob": trim_trailing_none([round_or_none(prob_series.get(t), 0) for t in hourly_targets]),
+                "precip": trim_trailing_none([round_or_none(precip_series.get(t + AHEAD_1H), 2) for t in hourly_targets]),
+                "wind": trim_trailing_none([round_or_none(wind_series.get(t + AHEAD_1H), 0) for t in hourly_targets]),
+                "gust": trim_trailing_none([round_or_none(gust_series.get(t + AHEAD_1H), 0) for t in hourly_targets]),
+                "prob": trim_trailing_none([round_or_none(prob_series.get(t + AHEAD_3H), 0) for t in hourly_targets]),
             },
             "picto3h": trim_trailing_none(
-                [int(v) if (v := picto3h_series.get(t)) is not None else None for t in picto3h_targets]
+                [int(v) if (v := picto3h_series.get(t + AHEAD_3H)) is not None else None for t in picto3h_targets]
             ),
             "daily": {
                 # ISO-Datumsstrings mitliefern statt sie im JS aus "start" + Tagesindex

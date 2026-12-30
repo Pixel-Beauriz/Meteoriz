@@ -589,6 +589,13 @@ const bw=t=>Math.max(2,Math.min(100,((t+20)/60)*100));
 const distFn=(a,b,c,d)=>Math.sqrt((a-c)**2+(b-d)**2);
 const DAYS=['So','Mo','Di','Mi','Do','Fr','Sa'];
 
+// Datum und Uhrzeit in der Schweiz, unabhängig von der Zeitzone des Geräts
+function zurichNow(){
+  const [date,time]=new Date().toLocaleString('sv-SE',{timeZone:'Europe/Zurich'}).split(' ');
+  const [h,m]=time.split(':');
+  return {date,hour:+h,minute:+m};
+}
+
 let localStation=null, currentKanton='ALL', currentSort='temp-desc';
 let forecastData=null, activeDayIdx=null;
 const stationForecasts={};
@@ -641,13 +648,13 @@ function animateTemp(el,target,dur=700){
 function wIcon(wmo,night=false){
   if(wmo===0) return night?'🌙':'☀️';
   if(wmo<=1)  return night?'🌙':'🌤️';
-  if(wmo<=2)  return '⛅';
+  if(wmo<=2)  return night?'☁️':'⛅';   // nachts keine Symbole mit Sonne
   if(wmo<=3)  return '☁️';
   if(wmo<=48) return '🌫️';
-  if(wmo<=55) return '🌦️';
+  if(wmo<=55) return night?'🌧️':'🌦️';
   if(wmo<=65) return '🌧️';
   if(wmo<=75) return '🌨️';
-  if(wmo<=82) return '🌦️';
+  if(wmo<=82) return night?'🌧️':'🌦️';
   if(wmo<=99) return '⛈️';
   return '🌡️';
 }
@@ -680,25 +687,32 @@ function weatherCategory(wmo){
 const CATEGORY_ICON={clear:'☀️',cloudy:'☁️',fog:'🌫️',drizzle:'🌦️',rain:'🌧️',snow:'🌨️',storm:'⛈️'};
 const NATIVE_COMBO={'clear|cloudy':'⛅','clear|drizzle':'🌦️','clear|rain':'🌦️'};
 function comboKey(a,b){return [a,b].sort().join('|');}
+// Wie wichtig eine Wetterlage für das Tagessymbol ist: Niederschlag geht nie verloren.
+const CATEGORY_RANK={clear:0,cloudy:1,fog:2,drizzle:3,rain:4,snow:5,storm:6};
 
-function dayWeatherIcons(hCodes,hStart,isToday,night){
+function dayWeatherIcons(hCodes,hStart,isToday,night,dailyCode){
   const allCheckpoints=[6,9,12,15,18,21];
-  const nowH=new Date().getHours();
+  const nowH=zurichNow().hour;
   const checkpoints=isToday?allCheckpoints.filter(h=>h>=nowH):allCheckpoints;
   const effective=checkpoints.length?checkpoints:[Math.min(23,nowH)];
-  const samples=effective.map(h=>({h,code:hCodes[hStart+h]??0}));
-  const phases=[];
-  let lastCat=null;
+  const samples=effective.map(h=>({h,code:hCodes[hStart+h]})).filter(s=>s.code!=null);
+  if(!samples.length) return {html:wIcon(dailyCode??3,isToday&&night),layered:false};
+  // Wetterlagen des Tages in der Reihenfolge ihres ersten Auftretens, mit Häufigkeit
+  const cats=new Map();
   samples.forEach(s=>{
     const cat=weatherCategory(s.code);
-    if(cat!==lastCat){phases.push(s);lastCat=cat;}
+    if(cats.has(cat)) cats.get(cat).n++; else cats.set(cat,{cat,code:s.code,n:1});
   });
-  if(phases.length<=1){
+  const list=[...cats.values()];
+  if(list.length===1){
     const s=samples[Math.floor(samples.length/2)];
     return {html:wIcon(s.code,isToday&&night),layered:false};
   }
-  const first=phases[0], last=phases[phases.length-1];
-  const catA=weatherCategory(first.code), catB=weatherCategory(last.code);
+  // Gezeigt werden die markanteste Lage und die häufigste übrige, in zeitlicher Reihenfolge.
+  const top=list.reduce((a,b)=>CATEGORY_RANK[b.cat]>CATEGORY_RANK[a.cat]?b:a);
+  const other=list.filter(c=>c!==top).reduce((a,b)=>b.n>a.n?b:a);
+  const [first,last]=list.filter(c=>c===top||c===other);
+  const catA=first.cat, catB=last.cat;
   const nativeIcon=NATIVE_COMBO[comboKey(catA,catB)];
   if(nativeIcon) return {html:nativeIcon,layered:false};
   const iconBack=CATEGORY_ICON[catB]??wIcon(last.code);
@@ -757,6 +771,15 @@ function nearestMchPoi(lat,lon,pois){
   return best;
 }
 
+// Weiter weg als das vom nächsten Prognosepunkt gilt ein Standort als ausserhalb der Schweiz.
+// Grenznahe Orte (z.B. Konstanz, Como) bekommen so weiterhin eine sinnvolle Prognose.
+const MAX_POI_KM=15;
+class OutsideError extends Error{}
+function poiDistanceKm(lat,lon,poi){
+  const k=Math.cos(lat*Math.PI/180);
+  return Math.hypot(poi[2]-lat,(poi[3]-lon)*k)*111.2;
+}
+
 // Pro-Ort-Datei laden (kurz zwischengespeichert): Standortkarte, Prognose, Wetter-
 // szene und Stationskarten brauchen oft denselben Ort – so wird er nur einmal geladen.
 const MCH_CACHE_TTL=3*60*1000;
@@ -765,24 +788,34 @@ function getMchForecast(lat,lon){
   return loadMchPois().then(pois=>{
     const poi=nearestMchPoi(lat,lon,pois);
     if(!poi) throw new Error('Kein MeteoSchweiz-Prognosepunkt gefunden');
+    if(poiDistanceKm(lat,lon,poi)>MAX_POI_KM) throw new OutsideError('Standort ausserhalb der Schweiz');
     const key=poi[0]+'-'+poi[1];
     const hit=mchForecastCache.get(key);
-    if(hit&&Date.now()-hit.t<MCH_CACHE_TTL) return hit.promise;
+    if(hit&&Date.now()-hit.t<MCH_CACHE_TTL) return hit.promise.then(alignToToday);
     const promise=fetch(`${MCH_DATA_BASE}/forecasts/${key}.json`)
       .then(res=>{if(!res.ok) throw new Error('MeteoSchweiz-Prognose nicht erreichbar');return res.json();})
       .then(mch=>({mch,poi}));
     mchForecastCache.set(key,{t:Date.now(),promise});
     promise.catch(()=>mchForecastCache.delete(key));
-    return promise;
+    return promise.then(alignToToday);
   });
+}
+// Kurz nach Mitternacht ist oft noch die Datei von gestern online: vergangene Tage abschneiden,
+// damit Index 0 immer «heute» ist.
+function alignToToday({mch,poi}){
+  const m=rebaseMch(mch);
+  if(!m) throw new Error('MeteoSchweiz-Prognose veraltet');
+  return {mch:m,poi};
 }
 
 // Aktuelle Werte (jetzt) aus der Prognosedatei: Wert der laufenden Stunde, Temperatur
 // zwischen dieser und der nächsten Stunde interpoliert. Liegt "jetzt" ausserhalb der
 // Datei (veraltet), kommen null-Werte zurück.
 function mchCurrent(mch){
-  const el=(Date.now()-Date.parse(mch.start))/3600000;
-  const i=Math.floor(el), frac=el-i;
+  // Die Datei ist nach Schweizer Uhrzeit indexiert (auch an Tagen mit Zeitumstellung).
+  const now=zurichNow();
+  const day=Math.round((Date.parse(now.date)-Date.parse(mch.daily.dates[0]))/86400000);
+  const i=day*24+now.hour, frac=now.minute/60;
   const at=arr=>(arr&&i>=0&&i<arr.length&&arr[i]!=null)?arr[i]:null;
   const t0=at(mch.hourly.temp);
   const t1=mch.hourly.temp?.[i+1];
@@ -833,8 +866,15 @@ function mchToForecastData(mch,lat,lon){
     dailySunrise.push(sun?`${dateStr}T${sun.rise}:00`:`${dateStr}T06:00:00`);
     dailySunset.push(sun?`${dateStr}T${sun.set}:00`:`${dateStr}T20:00:00`);
   });
+  // Nacht pro Stunde aus den Sonnenzeiten des jeweiligen Tages (statt fix 21–6 Uhr)
+  const isNightHour=Array.from({length:hours},(_,i)=>{
+    const d=Math.min(Math.floor(i/24),dailySunrise.length-1);
+    const hm=String(i%24).padStart(2,'0')+':00';
+    return hm<dailySunrise[d].slice(11,16)||hm>=dailySunset[d].slice(11,16);
+  });
   return {
     hourly:{
+      isNight:isNightHour,
       temperature_2m:mch.hourly.temp,
       precipitation:mch.hourly.precip,
       rainProb:mch.hourly.prob||[],
@@ -852,15 +892,17 @@ function mchToForecastData(mch,lat,lon){
 }
 
 async function loadForecast(lat,lon,preloaded){
+  const token=locToken;
   const wrap=document.getElementById('forecastWrap');
   wrap.innerHTML='<div class="forecast-loading">Prognose lädt…</div>';
   try{
     const {mch}=preloaded||await getMchForecast(lat,lon);
+    if(token!==locToken) return;
     forecastData=mchToForecastData(mch,lat,lon);
     renderForecast(wrap, forecastData, lat, lon);
     notifyNativeSuccess();
   } catch(e){
-    showLoadError();
+    if(token===locToken) showLoadError();
   }
 }
 
@@ -880,7 +922,7 @@ function renderForecast(wrap, d, lat, lon){
     const max=dailyMax[i]??'—';
     const min=dailyMin[i]??'—';
     const hStart=i*24;
-    const iconInfo=dayWeatherIcons(hCodes,hStart,i===0,night);
+    const iconInfo=dayWeatherIcons(hCodes,hStart,i===0,night,dailyCodes[i]);
     const cls=typeof max==='number'?tc(max):'cool';
     dayCells+=`<div class="day-cell" data-idx="${i}" onclick="toggleDay(${i})">
       <div class="day-name">${dayName}</div>
@@ -969,7 +1011,7 @@ window.toggleDay=function(idx){
 // 12 Stunden (= 360 Einheiten) genau eine Bildschirmbreite füllen. Temperatur- und Regen-
 // skala gelten für den ganzen Streifen, damit die Kurve beim Wischen nicht springt.
 const HOUR_UNITS=30;
-function buildHourlySvg(hTemps,hCodes,hPrecip,hProb,startOff,gKey){
+function buildHourlySvg(hTemps,hCodes,hPrecip,hProb,hNight,startOff,gKey){
   if(hTemps.length<2) return '';
   const isMob=window.innerWidth<=600;
   const n=hTemps.length;
@@ -1007,9 +1049,8 @@ function buildHourlySvg(hTemps,hCodes,hPrecip,hProb,startOff,gKey){
   let icons='', tempMarks='';
   const tCol=P.col;
   for(let i=0;i<n;i+=3){
-    const hr=(startOff+i)%24;
     const x=xOf(i), y=yOf(hTemps[i]), col=tCol(hTemps[i]);
-    icons+=`<text x="${x.toFixed(1)}" y="${iconZone-8}" font-family="serif" font-size="${iFnt}" text-anchor="middle"${P.gray?` filter="url(#gs${gKey})"`:''}>${wIcon(hCodes[i]??0,hr>=21||hr<6)}</text>`;
+    icons+=`<text x="${x.toFixed(1)}" y="${iconZone-8}" font-family="serif" font-size="${iFnt}" text-anchor="middle"${P.gray?` filter="url(#gs${gKey})"`:''}>${wIcon(hCodes[i]??3,!!hNight[i])}</text>`;
     const lbl=(hTemps[i]>=0?'+':'')+Math.round(hTemps[i])+'°';
     tempMarks+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${dotR}" fill="${P.dot||col}" stroke="${P.stroke}" stroke-width="1.5"/>`;
     tempMarks+=`<text x="${x.toFixed(1)}" y="${(y-dotR-4).toFixed(1)}" font-family="${P.font}" font-weight="${P.fw}" font-size="${tFnt}" fill="${col}" text-anchor="middle">${lbl}</text>`;
@@ -1052,7 +1093,7 @@ function buildDetailPanel(idx){
   const dayLabel=dayLabelFor(idx,date);
 
   const hStart=idx*24;
-  const startOff=idx===0?new Date().getHours():6;
+  const startOff=idx===0?zurichNow().hour:6;
   const N=12;
   const isMob=window.innerWidth<=600;
   const totalDays=d.daily?.time?.length??1;
@@ -1065,14 +1106,15 @@ function buildDetailPanel(idx){
     // Ein durchgehender Streifen von heute 00:00 bis zum Ende der Prognose; der gewählte Tag
     // wird nur als Startposition angescrollt (vorher/nachher bleibt alles erreichbar).
     if(allTemps.length>=2){
-      svgContent=`<div class="hourly-scroll-wrap" id="hscroll_${idx}">${buildHourlySvg(allTemps,d.hourly?.weathercode??[],d.hourly?.precipitation??[],d.hourly?.rainProb??[],0,idx)}</div>`;
+      svgContent=`<div class="hourly-scroll-wrap" id="hscroll_${idx}">${buildHourlySvg(allTemps,d.hourly?.weathercode??[],d.hourly?.precipitation??[],d.hourly?.rainProb??[],d.hourly?.isNight??[],0,idx)}</div>`;
     }
   } else {
     const hTemps=allTemps.slice(hStart+startOff,hStart+startOff+N);
     const hCodes=d.hourly?.weathercode?.slice(hStart+startOff,hStart+startOff+N)??[];
     const hPrecip=d.hourly?.precipitation?.slice(hStart+startOff,hStart+startOff+N)??[];
     const hProb=d.hourly?.rainProb?.slice(hStart+startOff,hStart+startOff+N)??[];
-    if(hTemps.length>1) svgContent=buildHourlySvg(hTemps,hCodes,hPrecip,hProb,startOff,idx);
+    const hNight=d.hourly?.isNight?.slice(hStart+startOff,hStart+startOff+N)??[];
+    if(hTemps.length>1) svgContent=buildHourlySvg(hTemps,hCodes,hPrecip,hProb,hNight,startOff,idx);
   }
 
   panel.innerHTML=`<div class="detail-inner">
@@ -1259,7 +1301,7 @@ function restoreSnapshot(expectedLabel){
     setGeoText(u.geo);
     setSearchPlaceholder(u.name);
     animateTemp(document.getElementById('localTemp'),s.temp);
-    activeCoords={lat:s.lat,lon:s.lon,label:s.label};
+    activeCoords={lat:s.lat,lon:s.lon,label:s.label,searched:!!expectedLabel};
     renderSunInfo(s.lat,s.lon);
     const virt=Object.assign({},s.virt,{is_day:!isNight(s.lat,s.lon)});
     localStation=virt;
@@ -1280,7 +1322,17 @@ window.retryLoad=function(){
   const wrap=document.getElementById('forecastWrap');
   if(wrap) wrap.innerHTML='<div class="forecast-loading">Prognose lädt…</div>';
   // Ohne Stationsliste startet die Standortabfrage erst nach deren erfolgreichem Laden.
-  if(!dataLoaded) loadMeteoSchweizData(); else requestGeo();
+  if(!dataLoaded) loadMeteoSchweizData();
+  else if(activeCoords?.searched) setLocalByCoords(activeCoords.lat,activeCoords.lon,activeCoords.label);
+  else requestGeo();
+};
+// Von der nativen App beim Öffnen/Zurückkehren und beim Herunterziehen aufgerufen. Ein gesuchter
+// Ort bleibt dabei stehen; der Standort-Knopf (requestGeo) wechselt zurück zum eigenen Standort.
+window.appRefresh=function(){
+  if(!dataLoaded){loadMeteoSchweizData();return;}
+  if(activeCoords?.searched) setLocalByCoords(activeCoords.lat,activeCoords.lon,activeCoords.label,true);
+  else requestGeo();
+  loadMeteoSchweizData(false);
 };
 function notifyNativeSuccess(){
   try{
@@ -1302,6 +1354,8 @@ window.switchView=switchView;
 
 // ── LOCAL CARD ──
 function setLocal(s){
+  locToken++;
+  activeCoords=null;
   hideStaleNote();
   localStation=s;
   document.getElementById('localLabel').textContent='Wetterstation';
@@ -1321,6 +1375,7 @@ function setLocal(s){
 }
 function setFallback(msg){
   if(!stations.length) return;
+  locToken++;
   hideStaleNote();
   const h=stations.reduce((a,b)=>b.temp>a.temp?b:a);
   document.getElementById('localLabel').textContent='Kein Standort – höchste Temperatur heute';
@@ -1341,9 +1396,11 @@ function setFallback(msg){
 
 // ── WETTERCODE FÜR DIE SZENE (aus dem MeteoSchweiz-Piktogramm der laufenden 3 Stunden) ──
 async function fetchAndDrawWeather(s){
+  const token=locToken;
   drawWeather(s);
   try{
     const {mch}=await getMchForecast(s.lat,s.lon);
+    if(token!==locToken) return;
     const cur=mchCurrent(mch);
     if(cur.weathercode!=null) s.weathercode=cur.weathercode;
     s.is_day=!isNight(s.lat,s.lon);
@@ -1362,7 +1419,7 @@ function drawWeather(s){
   const windy=s.wind>25;
   const rainy=(wc>=51&&wc<=67)||(wc>=80&&wc<=82)||(wc<0&&s.rain>2);
   const drizzle=(wc>=51&&wc<=55)||(wc<0&&s.rain>0&&s.rain<=2);
-  const snowy=(wc>=71&&wc<=86)||(wc<0&&s.temp<2&&s.alt>800);
+  const snowy=(wc>=71&&wc<=77)||wc===85||wc===86||(wc<0&&s.temp<2&&s.alt>800);
   const foggy=(wc===45||wc===48)||(wc<0&&s.humidity>88&&!rainy&&!stormy&&!snowy);
   const cloudy=wc===3||(wc<0&&s.humidity>78&&!foggy);
   const hot=s.temp>=28;
@@ -1591,8 +1648,11 @@ function parseCSV(text){
   });
 }
 
-let dataLoaded=false;
-async function loadMeteoSchweizData(){
+let dataLoaded=false, stationsLoading=false;
+// relocate=false: nur die Messstationen auffrischen, der angezeigte Ort wird separat geladen.
+async function loadMeteoSchweizData(relocate=true){
+  if(stationsLoading) return;
+  stationsLoading=true;
   try{
     const [metaRes,obsRes]=await Promise.all([fetch(META_URL),fetch(OBS_URL)]);
     const dec=new TextDecoder('iso-8859-1');
@@ -1642,10 +1702,10 @@ async function loadMeteoSchweizData(){
       dataLoaded=true;
       buildBtns('kantonDesktop');buildBtns('kantonMobile');
       fetchAndDrawWeather(stations[0]);
-      requestGeo();
+      if(!activeCoords?.searched) requestGeo();
     } else {
       if(activeCoords){
-        setLocalByCoords(activeCoords.lat,activeCoords.lon,activeCoords.label);
+        if(relocate) refreshActiveLocation();
       } else if(localStation){
         const u=stations.find(s=>s.id===localStation.id);
         if(u){localStation=u;animateTemp(document.getElementById('localTemp'),u.temp);document.getElementById('localHumidity').textContent=u.humidity+'%';document.getElementById('localWind').textContent=u.wind+' km/h';document.getElementById('localGust').textContent=u.gust+' km/h';document.getElementById('localRain').textContent=u.rain.toFixed(1)+' mm';drawWeather(u);}
@@ -1653,6 +1713,7 @@ async function loadMeteoSchweizData(){
       renderModules();
     }
   }catch(e){console.error('MeteoSchweiz Datenfehler:',e);if(!dataLoaded&&!offlineViewShown()&&!restoreSnapshot()) showLoadError();}
+  finally{stationsLoading=false;}
 }
 
 // ── ADDRESS FORMATTING (Strasse/Nr, Stadt) ──
@@ -1668,12 +1729,18 @@ function formatAddress(a){
 // ── AKTUELLES WETTER FÜR EXAKTE KOORDINATEN (überall genutzt: Geolocation + Suche, mobil & desktop) ──
 // Quelle: MeteoSchweiz-Prognose der laufenden Stunde am nächstgelegenen Prognosepunkt;
 // nur die Luftfeuchte stammt von der nächsten Messstation (Prognose enthält keine).
+// knownLabel ist nur bei einem gesuchten Ort gesetzt, beim eigenen Standort nie.
+// silent: Hintergrund-Aktualisierung ohne Platzhalter.
 let activeCoords=null;
-async function setLocalByCoords(lat,lon,knownLabel){
-  activeCoords={lat,lon,label:knownLabel||null};
-  document.getElementById('localLabel').textContent=knownLabel?'Gesuchter Standort':'Dein Standort';
-  document.getElementById('localName').textContent=knownLabel||'…';
-  setGeoText('Lade Wetterdaten…');
+let locToken=0;   // jede neue Ortswahl macht ältere, noch laufende Abfragen ungültig
+async function setLocalByCoords(lat,lon,knownLabel,silent){
+  const token=++locToken;
+  activeCoords={lat,lon,label:knownLabel||null,searched:!!knownLabel};
+  if(!silent){
+    document.getElementById('localLabel').textContent=knownLabel?'Gesuchter Standort':'Dein Standort';
+    document.getElementById('localName').textContent=knownLabel||'…';
+    setGeoText('Lade Wetterdaten…');
+  }
   let placeName=knownLabel||'Dein Standort';
   if(!knownLabel){
     try{
@@ -1681,13 +1748,15 @@ async function setLocalByCoords(lat,lon,knownLabel){
       const nd=await r.json();
       const {label,city}=formatAddress(nd.address||{});
       placeName=label||city||'Dein Standort';
-      activeCoords.label=placeName;
     }catch(e){}
+    if(token!==locToken) return;
   }
+  document.getElementById('localLabel').textContent=knownLabel?'Gesuchter Standort':'Dein Standort';
   document.getElementById('localName').textContent=placeName;
   setSearchPlaceholder(placeName);
   try{
     const loaded=await getMchForecast(lat,lon);
+    if(token!==locToken) return;
     const {poi}=loaded;
     const c=mchCurrent(loaded.mch);
     if(c.temp==null) throw new Error('Keine aktuellen MeteoSchweiz-Werte');
@@ -1710,11 +1779,41 @@ async function setLocalByCoords(lat,lon,knownLabel){
     hideStaleNote();
     snapshotCurrent(lat,lon,knownLabel,temp,virt,loaded.mch);
   }catch(e){
+    if(token!==locToken) return;
+    if(e instanceof OutsideError){showOutside(placeName);return;}
     if(!restoreSnapshot(knownLabel)){
       setGeoText('Wetterdaten nicht verfügbar');
       showLoadError();
     }
   }
+}
+
+// Eigener Standort liegt nicht in der Schweiz: klar sagen statt den nächsten Grenzort zu zeigen.
+function showOutside(placeName){
+  resetLocalDisplay();
+  activeCoords=null;
+  document.getElementById('localLabel').textContent='Ausserhalb der Schweiz';
+  document.getElementById('localName').textContent=placeName;
+  setGeoText('Keine Prognose für diesen Standort');
+  document.getElementById('forecastWrap').innerHTML=`<div class="load-error">
+    <div class="load-error-title">Keine Prognose für diesen Ort</div>
+    <div class="load-error-text">Meteoriz zeigt das Wetter in der Schweiz. Suche oben einen Schweizer Ort.</div>
+    <button type="button" class="load-error-btn" onclick="setLocalByCoords(46.948,7.4474,'Bern')">Bern anzeigen</button>
+  </div>`;
+}
+
+// Alle 10 Minuten: gesuchten Ort neu laden bzw. den eigenen Standort neu bestimmen.
+function refreshActiveLocation(){
+  const a=activeCoords, token=locToken;
+  if(a.searched||!navigator.geolocation||!window.isSecureContext){
+    setLocalByCoords(a.lat,a.lon,a.searched?a.label:null,true);
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    p=>{if(token===locToken) setLocalByCoords(p.coords.latitude,p.coords.longitude,null,true);},
+    ()=>{if(token===locToken) setLocalByCoords(a.lat,a.lon,null,true);},
+    {timeout:20000,enableHighAccuracy:true}
+  );
 }
 
 // ── GEOLOCATION ── (immer der exakte Standort, nie die nächste Wetterstation)
@@ -1742,6 +1841,8 @@ function resetLocalDisplay(){
   if(wrap) wrap.innerHTML='<div class="forecast-loading">Prognose lädt…</div>';
 }
 function requestGeo(){
+  const token=++locToken;
+  activeCoords=null;
   resetLocalDisplay();
   document.getElementById('geoStatusText').textContent='Standort wird ermittelt…';
   if(!navigator.geolocation){setFallback();return;}
@@ -1751,8 +1852,9 @@ function requestGeo(){
   // iOS Safari requires enableHighAccuracy:true for reliable results;
   // no maximumAge so stale cached positions don't silently satisfy the request.
   navigator.geolocation.getCurrentPosition(
-    p=>setLocalByCoords(p.coords.latitude,p.coords.longitude),
+    p=>{if(token===locToken) setLocalByCoords(p.coords.latitude,p.coords.longitude);},
     err=>{
+      if(token!==locToken) return;
       console.warn('Geo error:',err.code,err.message);
       setFallback(GEO_ERROR_TEXT[err.code]||'Standort nicht verfügbar');
     },
@@ -1925,7 +2027,7 @@ if(mobileSearchEl&&mobileSuggestEl) wireSearchInput(mobileSearchEl,mobileSuggest
 
 // ── INIT ──
 loadMeteoSchweizData();
-setInterval(loadMeteoSchweizData,10*60*1000);
+setInterval(()=>loadMeteoSchweizData(),10*60*1000);
 </script>
 </body>
 </html>
