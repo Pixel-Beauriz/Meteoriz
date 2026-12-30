@@ -8,12 +8,14 @@ targets:
     deploymentTarget: "18.0"
     sources:
       - path: Sources
+      - path: Assets.xcassets
       - path: ../2_finale_app/Meteoriz/Shared
         excludes: [WidgetStore.swift]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ch.beuckmann.meteoriz.horizont
         PRODUCT_NAME: Horizont
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: "5.0"
         CODE_SIGN_STYLE: Automatic

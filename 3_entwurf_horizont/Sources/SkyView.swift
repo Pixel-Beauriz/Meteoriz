@@ -179,7 +179,8 @@ struct SkyView: View {
     private func strike(_ time: Double) -> (Int, Double)? {
         guard !reduceMotion, state.thunder > 0.4 else { return nil }
         let slot = Int(time / 5), t = time - Double(slot) * 5 - noise(slot, 17) * 3
-        return noise(slot, 18) > 0.35 && t > 0 && t < 0.9 ? (slot, t) : nil
+        // Jeder zweite Abschnitt blitzt sicher, die übrigen manchmal: nie länger als rund 13 Sekunden Pause
+        return (slot % 2 == 0 || noise(slot, 18) > 0.4) && t > 0 && t < 0.9 ? (slot, t) : nil
     }
 
     private func flash(_ g: GraphicsContext, _ full: Path, _ time: Double) {
@@ -188,11 +189,11 @@ struct SkyView: View {
     }
 
     /// Gezackter Blitz mit Ästen aus den Wolken bis hinter die Berge. Jeder sieht anders aus,
-    /// etwa jeder vierte bleibt ein reines Wetterleuchten.
+    /// dazwischen gibt es manchmal nur Wetterleuchten.
     private func bolt(_ g: GraphicsContext, _ size: CGSize, _ horizon: Double, _ time: Double) {
-        guard let (slot, t) = strike(time), noise(slot, 19) > 0.25, t < 0.55 else { return }
+        guard let (slot, t) = strike(time), slot % 2 == 0 || noise(slot, 19) > 0.5, t < 0.85 else { return }
         // Ein Aufleuchten, ein schwächeres Nachzucken, dann verglühen
-        let glow = t < 0.12 ? 1 : t < 0.18 ? 0.35 : 0.85 * exp(-(t - 0.18) * 8)
+        let glow = t < 0.12 ? 1 : t < 0.18 ? 0.35 : 0.95 * exp(-(t - 0.18) * 5)
         func branch(from: CGPoint, to: CGPoint, steps: Int, seed: Int) -> [CGPoint] {
             let sway: Double = (to.y - from.y) * 0.13
             return (0...steps).map { i in
@@ -216,7 +217,7 @@ struct SkyView: View {
             for twig in twigs { c.stroke(twig, with: .color(color.opacity(0.7)), style: StrokeStyle(lineWidth: width * 0.45, lineCap: .round, lineJoin: .round)) }
         }
         g.drawLayer { layer in
-            layer.opacity = glow * state.thunder
+            layer.opacity = glow * min(1, state.thunder * 1.6)
             layer.drawLayer { soft in soft.addFilter(.blur(radius: 14)); stroke(soft, halo.opacity(0.9), 14) }
             stroke(layer, core, 2.6)
         }

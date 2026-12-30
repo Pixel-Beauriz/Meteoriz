@@ -50,7 +50,7 @@ enum Demo: String, CaseIterable, Identifiable {
         // Piktogramme je 3 Stunden für zwei Tage, danach wiederholt
         let (first, picto, mid, swing, now): (String, [Int], Double, Double, Double)
         switch self {
-        case .storm: (first, picto, mid, swing, now) = ("2026-07-14", [1, 1, 1, 2, 3, 24, 24, 20, 17, 5, 3, 2, 1, 1, 1, 1], 23, 6, 14.5)
+        case .storm: (first, picto, mid, swing, now) = ("2026-07-14", [1, 1, 1, 2, 3, 24, 24, 20, 17, 5, 3, 2, 1, 1, 1, 1], 23, 6, 15.5)
         case .snow: (first, picto, mid, swing, now) = ("2026-01-20", [5, 5, 16, 16, 19, 19, 16, 5, 3, 2, 1, 1, 1, 1, 1, 1], -3, 2.5, 8.2)
         case .summer: (first, picto, mid, swing, now) = ("2026-06-20", [1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1], 20, 7, 19.2)
         case .fog: (first, picto, mid, swing, now) = ("2026-10-24", [28, 28, 28, 28, 2, 1, 1, 28, 28, 28, 28, 3, 1, 1, 1, 28], 8, 4, 8.5)

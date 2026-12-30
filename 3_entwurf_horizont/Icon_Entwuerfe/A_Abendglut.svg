@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs><linearGradient id="A1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B2C66"/><stop offset="0.42" stop-color="#7A4A7C"/><stop offset="0.72" stop-color="#F08A58"/><stop offset="1" stop-color="#FFC27A"/></linearGradient><linearGradient id="A2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6DC"/><stop offset="1" stop-color="#FFC76B"/></linearGradient><radialGradient id="A3" gradientUnits="userSpaceOnUse" cx="560" cy="520" r="430"><stop offset="0" stop-color="#FFD9A0" stop-opacity="0.75"/><stop offset="1" stop-color="#FFD9A0" stop-opacity="0"/></radialGradient><linearGradient id="A4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5B3B66"/><stop offset="1" stop-color="#3A2A55"/></linearGradient><linearGradient id="A5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D1E40"/><stop offset="1" stop-color="#0C1026"/></linearGradient></defs>
+<rect id="Himmel" width="1024" height="1024" fill="url(#A1)"/>
+<circle id="Schein" cx="560" cy="520" r="430" fill="url(#A3)"/>
+<circle id="Sonne" cx="560" cy="520" r="196" fill="url(#A2)"/>
+<path id="Berge_hinten" fill="url(#A4)" d="M0 700 L170 560 L262 632 L420 470 L560 618 L640 552 L800 690 L900 610 L1024 712 V1024 H0Z"/>
+<path id="Berge_vorne" fill="url(#A5)" d="M0 850 L230 690 L372 800 L520 700 L700 838 L860 730 L1024 840 V1024 H0Z"/>
+</svg>

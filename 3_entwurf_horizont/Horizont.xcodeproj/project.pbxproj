@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		09ABB88878B0BD7D566A2A12 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9363272B93D3A0F5EF95D2D0 /* Assets.xcassets */; };
 		0DD269AF61A376AF05981CFB /* Scene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78C4651741E7459736EB70D6 /* Scene.swift */; };
 		51FC0C5590F48219AD2252C2 /* SkyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 955BEB252850601B177F5562 /* SkyView.swift */; };
 		5A618240B72078948F722DFD /* Weather.swift in Sources */ = {isa = PBXBuildFile; fileRef = 081F31F6D18AD52A0E9DD5C6 /* Weather.swift */; };
@@ -40,6 +41,7 @@
 		78C4651741E7459736EB70D6 /* Scene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Scene.swift; sourceTree = "<group>"; };
 		80D3034253C48F510166EE66 /* HorizontApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HorizontApp.swift; sourceTree = "<group>"; };
 		863588D87186E2698F72639A /* PlaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceView.swift; sourceTree = "<group>"; };
+		9363272B93D3A0F5EF95D2D0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		955BEB252850601B177F5562 /* SkyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyView.swift; sourceTree = "<group>"; };
 		CF0162D375666968CDFFF801 /* ForecastService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForecastService.swift; sourceTree = "<group>"; };
 		E67DFDB336CA12BC89763FA0 /* DaysView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaysView.swift; sourceTree = "<group>"; };
@@ -50,6 +52,7 @@
 		1B40DB85B5448AE9674FA54E = {
 			isa = PBXGroup;
 			children = (
+				9363272B93D3A0F5EF95D2D0 /* Assets.xcassets */,
 				9A1858FA4C3C0F3A2A87D8F4 /* Shared */,
 				DE845526C619BF93F87B8148 /* Sources */,
 				AAA5D83C4BD85B4081992B85 /* Products */,
@@ -156,6 +159,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				09ABB88878B0BD7D566A2A12 /* Assets.xcassets in Resources */,
 				A7E0EFDD27A5F2DE069878DD /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
