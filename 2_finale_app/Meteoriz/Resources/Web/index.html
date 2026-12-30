@@ -900,6 +900,7 @@ async function loadForecast(lat,lon,preloaded){
     if(token!==locToken) return;
     forecastData=mchToForecastData(mch,lat,lon);
     renderForecast(wrap, forecastData, lat, lon);
+    updateStaleNote(mch);
     notifyNativeSuccess();
   } catch(e){
     if(token===locToken) showLoadError();
@@ -1259,10 +1260,21 @@ function fmtStand(ts){
   if(d.toLocaleDateString('sv-SE',{timeZone:'Europe/Zurich'})===todayZurich()) return hm;
   return d.toLocaleDateString('de-CH',{weekday:'short',timeZone:'Europe/Zurich'})+' '+hm;
 }
-function showStaleNote(ts){
+// Neue Prognoseläufe gibt es stündlich. Ist der geladene Lauf deutlich älter, sagt die App das.
+const RUN_MAX_AGE=6*3600*1000;
+function runTime(mch){
+  const m=/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)$/.exec(mch.run||'');
+  return m?Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5]):null;
+}
+function updateStaleNote(mch){
+  const t=runTime(mch);
+  if(t!=null&&Date.now()-t>RUN_MAX_AGE) showStaleNote(t,'Prognose nicht aktuell');
+  else hideStaleNote();
+}
+function showStaleNote(ts,reason){
   const el=document.getElementById('staleNote');
   if(!el) return;
-  const prefix=navigator.onLine===false?'Offline':'Keine aktuellen Daten';
+  const prefix=reason||(navigator.onLine===false?'Offline':'Keine aktuellen Daten');
   el.innerHTML=`<span class="stale-note-text">${prefix} – Stand ${fmtStand(ts)}</span><button type="button" class="stale-note-btn" onclick="retryLoad()">Erneut versuchen</button>`;
   el.hidden=false;
 }
@@ -1321,18 +1333,16 @@ window.retryLoad=function(){
   hideStaleNote();
   const wrap=document.getElementById('forecastWrap');
   if(wrap) wrap.innerHTML='<div class="forecast-loading">Prognose lädt…</div>';
-  // Ohne Stationsliste startet die Standortabfrage erst nach deren erfolgreichem Laden.
-  if(!dataLoaded) loadMeteoSchweizData();
-  else if(activeCoords?.searched) setLocalByCoords(activeCoords.lat,activeCoords.lon,activeCoords.label);
+  if(!stations.length) loadMeteoSchweizData();
+  if(activeCoords?.searched) setLocalByCoords(activeCoords.lat,activeCoords.lon,activeCoords.label);
   else requestGeo();
 };
 // Von der nativen App beim Öffnen/Zurückkehren und beim Herunterziehen aufgerufen. Ein gesuchter
 // Ort bleibt dabei stehen; der Standort-Knopf (requestGeo) wechselt zurück zum eigenen Standort.
 window.appRefresh=function(){
-  if(!dataLoaded){loadMeteoSchweizData();return;}
+  loadMeteoSchweizData();
   if(activeCoords?.searched) setLocalByCoords(activeCoords.lat,activeCoords.lon,activeCoords.label,true);
-  else requestGeo();
-  loadMeteoSchweizData(false);
+  else if(Date.now()-geoPendingSince>10000) requestGeo();   // nicht doppelt, z.B. beim Start
 };
 function notifyNativeSuccess(){
   try{
@@ -1374,7 +1384,11 @@ function setLocal(s){
   renderModules();
 }
 function setFallback(msg){
-  if(!stations.length) return;
+  if(!stations.length){
+    pendingFallback={msg,token:locToken};
+    if(!stationsLoading) stationsFailed();
+    return;
+  }
   locToken++;
   hideStaleNote();
   const h=stations.reduce((a,b)=>b.temp>a.temp?b:a);
@@ -1649,12 +1663,37 @@ function parseCSV(text){
 }
 
 let dataLoaded=false, stationsLoading=false;
-// relocate=false: nur die Messstationen auffrischen, der angezeigte Ort wird separat geladen.
-async function loadMeteoSchweizData(relocate=true){
+// Ohne Standort zeigt die App die wärmste Station. Fehlt die Stationsliste noch, wird das nachgeholt.
+let pendingFallback=null;
+function stationsFailed(){
+  const p=pendingFallback;
+  pendingFallback=null;
+  if(!p||p.token!==locToken||restoreSnapshot()) return;
+  document.getElementById('localLabel').textContent='Kein Standort';
+  setGeoText(p.msg||'Standort nicht verfügbar');
+  showLoadError();
+}
+// Die Luftfeuchte stammt von einer Messstation und kommt evtl. erst nach der Prognose.
+function updateHumidity(){
+  const hs=localStation&&nearestHumidityStation(activeCoords.lat,activeCoords.lon);
+  if(!hs||localStation.lat!==activeCoords.lat||localStation.lon!==activeCoords.lon) return;
+  const text=hs.humidity+'%';
+  localStation.humidity=hs.humidity;
+  document.getElementById('localHumidity').textContent=text;
+  const snap=loadSnapshot();
+  if(snap&&snap.lat===activeCoords.lat&&snap.lon===activeCoords.lon){
+    snap.ui.humidity=text;
+    snap.virt.humidity=hs.humidity;
+    saveSnapshot(snap);
+  }
+}
+// Lädt nur die Messstationen. Standort und Prognose laufen unabhängig davon.
+async function loadMeteoSchweizData(){
   if(stationsLoading) return;
   stationsLoading=true;
   try{
     const [metaRes,obsRes]=await Promise.all([fetch(META_URL),fetch(OBS_URL)]);
+    if(!metaRes.ok||!obsRes.ok) throw new Error('Stationsdaten nicht erreichbar');
     const dec=new TextDecoder('iso-8859-1');
     const [metaText,obsText]=await Promise.all([
       metaRes.arrayBuffer().then(b=>dec.decode(b)),
@@ -1690,7 +1729,7 @@ async function loadMeteoSchweizData(relocate=true){
       const kanton=(m['station_canton']||'CH').trim();
       newStations.push({id,name:(m['station_name']||id).trim(),kanton,kantonFull:KANTON_NAMES[kanton]||kanton,temp,humidity:isNaN(humidity)?50:Math.round(humidity),hasHum:!isNaN(humidity),wind:windKmh,gust:gustKmh,rain:isNaN(rain)?0:+rain.toFixed(1),pressure,alt:isNaN(alt)?0:Math.round(alt),lat,lon});
     });
-    if(!newStations.length){ if(!dataLoaded&&!offlineViewShown()&&!restoreSnapshot()) showLoadError(); return; }
+    if(!newStations.length) throw new Error('Keine Stationsdaten');
     stations.length=0;
     newStations.forEach(s=>stations.push(s));
     notifyNativeSuccess();
@@ -1701,18 +1740,30 @@ async function loadMeteoSchweizData(relocate=true){
     if(!dataLoaded){
       dataLoaded=true;
       buildBtns('kantonDesktop');buildBtns('kantonMobile');
-      fetchAndDrawWeather(stations[0]);
-      if(!activeCoords?.searched) requestGeo();
-    } else {
-      if(activeCoords){
-        if(relocate) refreshActiveLocation();
-      } else if(localStation){
-        const u=stations.find(s=>s.id===localStation.id);
-        if(u){localStation=u;animateTemp(document.getElementById('localTemp'),u.temp);document.getElementById('localHumidity').textContent=u.humidity+'%';document.getElementById('localWind').textContent=u.wind+' km/h';document.getElementById('localGust').textContent=u.gust+' km/h';document.getElementById('localRain').textContent=u.rain.toFixed(1)+' mm';drawWeather(u);}
-      }
-      renderModules();
     }
-  }catch(e){console.error('MeteoSchweiz Datenfehler:',e);if(!dataLoaded&&!offlineViewShown()&&!restoreSnapshot()) showLoadError();}
+    if(pendingFallback){
+      const p=pendingFallback;
+      pendingFallback=null;
+      if(p.token===locToken) setFallback(p.msg);
+    } else if(activeCoords){
+      updateHumidity();
+    } else if(localStation?.id){
+      const u=stations.find(s=>s.id===localStation.id);
+      if(u){
+        localStation=u;
+        animateTemp(document.getElementById('localTemp'),u.temp);
+        document.getElementById('localHumidity').textContent=u.humidity+'%';
+        document.getElementById('localWind').textContent=u.wind+' km/h';
+        document.getElementById('localGust').textContent=u.gust+' km/h';
+        document.getElementById('localRain').textContent=u.rain.toFixed(1)+' mm';
+        drawWeather(u);
+      }
+    }
+    renderModules();
+  }catch(e){
+    console.error('MeteoSchweiz Datenfehler:',e);
+    stationsFailed();
+  }
   finally{stationsLoading=false;}
 }
 
@@ -1776,7 +1827,6 @@ async function setLocalByCoords(lat,lon,knownLabel,silent){
     loadForecast(lat,lon,loaded);
     renderModules();
     notifyNativeSuccess();
-    hideStaleNote();
     snapshotCurrent(lat,lon,knownLabel,temp,virt,loaded.mch);
   }catch(e){
     if(token!==locToken) return;
@@ -1840,6 +1890,7 @@ function resetLocalDisplay(){
   const wrap=document.getElementById('forecastWrap');
   if(wrap) wrap.innerHTML='<div class="forecast-loading">Prognose lädt…</div>';
 }
+let geoPendingSince=0;   // Zeitpunkt einer noch laufenden Standortabfrage
 function requestGeo(){
   const token=++locToken;
   activeCoords=null;
@@ -1849,12 +1900,18 @@ function requestGeo(){
   // Geolocation ist ausser auf localhost nur in sicherem Kontext (HTTPS) verfügbar –
   // ohne diesen Check bricht der Request sonst mit einer irreführenden "gesperrt"-Meldung ab.
   if(!window.isSecureContext){setFallback('Standort benötigt HTTPS');return;}
+  geoPendingSince=Date.now();
   // iOS Safari requires enableHighAccuracy:true for reliable results;
   // no maximumAge so stale cached positions don't silently satisfy the request.
   navigator.geolocation.getCurrentPosition(
-    p=>{if(token===locToken) setLocalByCoords(p.coords.latitude,p.coords.longitude);},
+    p=>{
+      if(token!==locToken) return;
+      geoPendingSince=0;
+      setLocalByCoords(p.coords.latitude,p.coords.longitude);
+    },
     err=>{
       if(token!==locToken) return;
+      geoPendingSince=0;
       console.warn('Geo error:',err.code,err.message);
       setFallback(GEO_ERROR_TEXT[err.code]||'Standort nicht verfügbar');
     },
@@ -2027,7 +2084,11 @@ if(mobileSearchEl&&mobileSuggestEl) wireSearchInput(mobileSearchEl,mobileSuggest
 
 // ── INIT ──
 loadMeteoSchweizData();
-setInterval(()=>loadMeteoSchweizData(),10*60*1000);
+requestGeo();
+setInterval(()=>{
+  loadMeteoSchweizData();
+  if(activeCoords) refreshActiveLocation();
+},10*60*1000);
 </script>
 </body>
 </html>

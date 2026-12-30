@@ -66,12 +66,7 @@ struct WeatherWebView: UIViewRepresentable {
         context.coordinator.locationBridge.attach(webView: webView)
         context.coordinator.nativeGeocoder.attach(webView: webView)
 
-        if let htmlURL = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Web") {
-            let readAccessRoot = htmlURL.deletingLastPathComponent()
-            webView.loadFileURL(htmlURL, allowingReadAccessTo: readAccessRoot)
-        } else {
-            diagnostics.log(.error, source: "Bundle", "index.html nicht im App-Bundle gefunden")
-        }
+        context.coordinator.loadPage()
 
         return webView
     }
@@ -87,6 +82,9 @@ struct WeatherWebView: UIViewRepresentable {
 
         private let pullThreshold: CGFloat = 110
         private var didTriggerRefresh = false
+        private var pullStartedAtTop = false
+        /// iOS hat den Web-Prozess beendet, während die App im Hintergrund war.
+        private var needsReload = false
 
         init(diagnostics: DiagnosticsLog, refreshState: RefreshState) {
             self.diagnostics = diagnostics
@@ -109,7 +107,30 @@ struct WeatherWebView: UIViewRepresentable {
         }
 
         @objc private func handleAppDidBecomeActive() {
-            triggerRefresh()
+            if needsReload {
+                loadPage()   // lädt Standort und Wetter beim Start der Seite selbst
+            } else {
+                triggerRefresh()
+            }
+        }
+
+        func loadPage() {
+            needsReload = false
+            guard let htmlURL = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Web") else {
+                diagnostics.log(.error, source: "Bundle", "index.html nicht im App-Bundle gefunden")
+                return
+            }
+            webView?.loadFileURL(htmlURL, allowingReadAccessTo: htmlURL.deletingLastPathComponent())
+        }
+
+        /// iOS beendet den Web-Prozess bei Speichermangel; ohne Neuladen bliebe der Bildschirm leer.
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            diagnostics.log(.info, source: "WebView", "Web-Prozess von iOS beendet, Seite wird neu geladen")
+            if UIApplication.shared.applicationState == .active {
+                loadPage()
+            } else {
+                needsReload = true
+            }
         }
 
         // MARK: Pull-to-refresh – lädt Standort und Wetterdaten neu (ruft die bereits
@@ -117,11 +138,17 @@ struct WeatherWebView: UIViewRepresentable {
 
         @objc func handlePull(_ gesture: UIPanGestureRecognizer) {
             guard let view = gesture.view else { return }
-            let translationY = gesture.translation(in: view).y
+            let translation = gesture.translation(in: view)
 
             switch gesture.state {
+            case .began:
+                // Nur wenn die Seite beim Ansetzen ganz oben steht, ist es ein «Herunterziehen».
+                if let scrollView = webView?.scrollView {
+                    pullStartedAtTop = scrollView.contentOffset.y <= 1 - scrollView.adjustedContentInset.top
+                }
             case .changed:
-                if !didTriggerRefresh && translationY > pullThreshold {
+                if pullStartedAtTop && !didTriggerRefresh
+                    && translation.y > pullThreshold && translation.y > abs(translation.x) {
                     didTriggerRefresh = true
                     triggerRefresh()
                 }

@@ -34,9 +34,13 @@ final class DiagnosticsLog: ObservableObject {
             if self.entries.count > self.maxEntries {
                 self.entries.removeFirst(self.entries.count - self.maxEntries)
             }
+            // Technische Meldungen nur in Debug-Builds einblenden. In der Store-Version zeigt
+            // die Seite selbst verständliche Hinweise.
+            #if DEBUG
             if level == .error || level == .warning {
                 self.scheduleBanner(entry)
             }
+            #endif
         }
     }
 
