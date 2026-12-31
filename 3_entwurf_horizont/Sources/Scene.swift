@@ -1,5 +1,6 @@
 import CoreLocation
 import Foundation
+import WidgetKit
 
 /// Was die App zeigt: eine Prognose, ein Ort und der Zeitpunkt «jetzt» darin.
 struct WeatherScene {
@@ -20,6 +21,7 @@ struct WeatherScene {
 struct StationInfo {
     var name: String, km: Double, alt: Double, temp: Double, date: Date
     var matched: Bool           // Temperatur der nächsten Stunden daran angeglichen
+    var link: ForecastPlace.Station?   // damit das Widget gleich abgleichen kann
 }
 
 /// Ein gesuchter Ort. Favoriten bleiben auf dem Gerät.
@@ -181,6 +183,14 @@ final class SceneModel: NSObject, ObservableObject, CLLocationManagerDelegate {
                     let f = match?.1(forecast) ?? forecast
                     scene = WeatherScene(id: id, place: named.name, lat: place.lat, lon: place.lon, forecast: f, now: scene?.id == id ? scene!.now : f.position(of: Date()),
                                          address: named.detail.isEmpty ? nil : named.detail, pointAlt: point.alt, station: match?.0, notice: notice)
+                    // Das Widget zeigt denselben Ort. Bern als Notlösung ersetzt keinen früher gewählten.
+                    if notice == nil || WidgetStore.place == nil {
+                        // Der eigene Standort wird nur auf rund 1 km gerundet abgelegt; das reicht für Sonne und Mond
+                        func rough(_ v: Double) -> Double { here ? (v * 100).rounded() / 100 : v }
+                        WidgetStore.place = ForecastPlace(key: point.key, name: named.name, lat: rough(place.lat), lon: rough(place.lon), own: here, station: match?.0?.link)
+                        WidgetStore.cached = .init(key: point.key, forecast: f)
+                        WidgetCenter.shared.reloadAllTimelines()
+                    }
                 }
                 let id = UUID()
                 show(quickStations, quickAddress, id: id)
@@ -213,7 +223,9 @@ final class SceneModel: NSObject, ObservableObject, CLLocationManagerDelegate {
         }
         if let m = StationMatch.find(for: point, stations: stations, points: points, now: now),
            let own = try? await ForecastService.forecast(key: m.point.key) {
-            return (info(m.station, true), { m.apply(to: $0, own: own) })
+            var matched = info(m.station, true)
+            matched.link = .init(id: m.station.id, key: m.point.key, weight: m.weight)
+            return (matched, { m.apply(to: $0, own: own) })
         }
         let nearest = StationMatch.recent(stations, now).min { StationMatch.km($0, here) < StationMatch.km($1, here) }
         return (nearest.map { info($0, false) }, { $0 })

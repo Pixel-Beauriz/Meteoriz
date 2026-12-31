@@ -2,7 +2,11 @@ import Foundation
 
 /// Gemeinsamer Speicher von App und Widget (App Group). Bleibt auf dem Gerät.
 enum WidgetStore {
+    #if HORIZONT
+    static let group = "group.ch.beuckmann.horizont"
+    #else
     static let group = "group.ch.beuckmann.meteoriz"
+    #endif
     private static var defaults: UserDefaults? { UserDefaults(suiteName: group) }
 
     static var place: ForecastPlace? {

@@ -58,7 +58,7 @@ struct HomeView: View {
     }
 
     @ViewBuilder private func content(_ scene: WeatherScene) -> some View {
-        let p = max(position, scene.now), state = SkyState(scene, at: p)
+        let p = max(position, scene.now), state = SkyState(scene.forecast, lat: scene.lat, lon: scene.lon, at: p)
         SkyView(state: state, position: p)
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 30).onEnded { if $0.translation.height < -60 { showDays = true } })

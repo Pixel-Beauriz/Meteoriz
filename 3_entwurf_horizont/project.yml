@@ -10,7 +10,12 @@ targets:
       - path: Sources
       - path: Assets.xcassets
       - path: ../2_finale_app/Meteoriz/Shared
-        excludes: [WidgetStore.swift]
+    dependencies:
+      - target: HorizontWidget
+    entitlements:
+      path: Sources/Horizont.entitlements
+      properties:
+        com.apple.security.application-groups: [group.ch.beuckmann.horizont]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ch.beuckmann.horizont
@@ -34,6 +39,38 @@ targets:
         UILaunchScreen: {}
         NSLocationWhenInUseUsageDescription: "Horizont zeigt den Himmel und die Prognose an deinem Standort."
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+  HorizontWidget:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: Widget
+      - path: Sources
+        includes: [SkyState.swift, SkyView.swift, Moon.swift]
+      - path: ../2_finale_app/Meteoriz/Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ch.beuckmann.horizont.widget
+        PRODUCT_NAME: HorizontWidget
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) HORIZONT"
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: T74MS2C433
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+    entitlements:
+      path: Widget/HorizontWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.ch.beuckmann.horizont]
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Horizont
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"   # immer gleich wie bei der App
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
 schemes:
   Horizont:
     build:

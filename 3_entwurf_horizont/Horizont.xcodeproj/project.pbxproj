@@ -7,34 +7,74 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		008C34FF4D331FA790BFC047 /* SkyState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15DC2AEBF529E921BB69A3D9 /* SkyState.swift */; };
 		09ABB88878B0BD7D566A2A12 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9363272B93D3A0F5EF95D2D0 /* Assets.xcassets */; };
 		0DD269AF61A376AF05981CFB /* Scene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78C4651741E7459736EB70D6 /* Scene.swift */; };
+		235707A388E792114ECCFC8C /* Weather.swift in Sources */ = {isa = PBXBuildFile; fileRef = 081F31F6D18AD52A0E9DD5C6 /* Weather.swift */; };
+		2B5362A2C0CD0AD828E1CCFF /* WidgetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354244528F80DBADEB904D5A /* WidgetStore.swift */; };
+		41DA2ECE49BC938D33804A98 /* Sun.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18A8825705126A3A25931AAE /* Sun.swift */; };
 		51FC0C5590F48219AD2252C2 /* SkyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 955BEB252850601B177F5562 /* SkyView.swift */; };
 		5A618240B72078948F722DFD /* Weather.swift in Sources */ = {isa = PBXBuildFile; fileRef = 081F31F6D18AD52A0E9DD5C6 /* Weather.swift */; };
 		6145F68DFA11A750570CC672 /* Moon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18A87EAA611833FBCCFEA5FE /* Moon.swift */; };
+		64A97A57B01FBF29BB06F813 /* ForecastService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF0162D375666968CDFFF801 /* ForecastService.swift */; };
+		6A0ADBFF33F461E08369A319 /* HorizontWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC882F9D6C432ED2164B2FA6 /* HorizontWidget.swift */; };
 		6E45BA436A068BF8BE59320A /* PlaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 863588D87186E2698F72639A /* PlaceView.swift */; };
 		76180F23F672363A9169659D /* DaysView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E67DFDB336CA12BC89763FA0 /* DaysView.swift */; };
+		7B6FEB75C45BE64D86059C11 /* Moon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18A87EAA611833FBCCFEA5FE /* Moon.swift */; };
 		8E4EA47BB78CCC81F536A2CA /* TimeScrubber.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D6EC3628E5ECC7552A50354 /* TimeScrubber.swift */; };
 		98CC74736767B757B676FCD9 /* SkyState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15DC2AEBF529E921BB69A3D9 /* SkyState.swift */; };
 		9E656759665793316B307BE6 /* Stations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EEC046566F202DAB76F24D7 /* Stations.swift */; };
 		A7E0EFDD27A5F2DE069878DD /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 746A03864C9C66FA7194BCA9 /* PrivacyInfo.xcprivacy */; };
 		A823B06CFB87A98DA615B462 /* SourceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED65357234518972CE9BED94 /* SourceView.swift */; };
+		A92F3682BA6AC767EF423DF8 /* WidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2FAF532FF4AEBB7E35DDB0C /* WidgetViews.swift */; };
+		B39FD75863E0440F5201B3DB /* WidgetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 354244528F80DBADEB904D5A /* WidgetStore.swift */; };
 		B63DE9A5193182A6A498C9BB /* HorizontApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80D3034253C48F510166EE66 /* HorizontApp.swift */; };
+		BA3EBD4C8753EC2AA6A411C2 /* SkyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 955BEB252850601B177F5562 /* SkyView.swift */; };
 		C5D9AFDD0AC4838C1A459B10 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 777ED12CDC4D551022578F78 /* HomeView.swift */; };
+		CB4582F1DAC1C695BD3D4BD0 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B98DFA409BA6A5DA8AD273C9 /* PrivacyInfo.xcprivacy */; };
 		D2D55AEFB65BAF338CFFC17E /* ForecastService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF0162D375666968CDFFF801 /* ForecastService.swift */; };
+		E4C079D300AEDB96F6E7837C /* HorizontWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A01BCF7985358A78CC4ACBDF /* HorizontWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F4748781CE0B40ABBC5F4691 /* Forecast.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D0A359B2281B1A1B1FB10D3 /* Forecast.swift */; };
 		FC0F46F50E9BC0406FC0485A /* Sun.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18A8825705126A3A25931AAE /* Sun.swift */; };
+		FEC7A82458D10FABEEE737E3 /* Forecast.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D0A359B2281B1A1B1FB10D3 /* Forecast.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		C1639BFD5A7A449F81F15802 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1B496ACC696A5F6D29924B91 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9AD0F4A3FD2E551BE332F7F1;
+			remoteInfo = HorizontWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		7B77C765AD96335D3241A188 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				E4C079D300AEDB96F6E7837C /* HorizontWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		081F31F6D18AD52A0E9DD5C6 /* Weather.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Weather.swift; sourceTree = "<group>"; };
 		0EEC046566F202DAB76F24D7 /* Stations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stations.swift; sourceTree = "<group>"; };
+		136DAD44CC5EF3681418DD96 /* HorizontWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HorizontWidget.entitlements; sourceTree = "<group>"; };
 		15DC2AEBF529E921BB69A3D9 /* SkyState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyState.swift; sourceTree = "<group>"; };
 		18A87EAA611833FBCCFEA5FE /* Moon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Moon.swift; sourceTree = "<group>"; };
 		18A8825705126A3A25931AAE /* Sun.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sun.swift; sourceTree = "<group>"; };
 		227B20E5B3B551ADB6481004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		354244528F80DBADEB904D5A /* WidgetStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetStore.swift; sourceTree = "<group>"; };
 		3D6EC3628E5ECC7552A50354 /* TimeScrubber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeScrubber.swift; sourceTree = "<group>"; };
 		5D0A359B2281B1A1B1FB10D3 /* Forecast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Forecast.swift; sourceTree = "<group>"; };
+		6234BA44EB66807F322831D6 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		746A03864C9C66FA7194BCA9 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		762C83EB77FB1F6241485186 /* Horizont.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Horizont.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		777ED12CDC4D551022578F78 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
@@ -43,7 +83,12 @@
 		863588D87186E2698F72639A /* PlaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceView.swift; sourceTree = "<group>"; };
 		9363272B93D3A0F5EF95D2D0 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		955BEB252850601B177F5562 /* SkyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkyView.swift; sourceTree = "<group>"; };
+		9F7EC6532981F257BBC17E75 /* Horizont.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Horizont.entitlements; sourceTree = "<group>"; };
+		A01BCF7985358A78CC4ACBDF /* HorizontWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = HorizontWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B98DFA409BA6A5DA8AD273C9 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		C2FAF532FF4AEBB7E35DDB0C /* WidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetViews.swift; sourceTree = "<group>"; };
 		CF0162D375666968CDFFF801 /* ForecastService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForecastService.swift; sourceTree = "<group>"; };
+		DC882F9D6C432ED2164B2FA6 /* HorizontWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HorizontWidget.swift; sourceTree = "<group>"; };
 		E67DFDB336CA12BC89763FA0 /* DaysView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaysView.swift; sourceTree = "<group>"; };
 		ED65357234518972CE9BED94 /* SourceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -55,6 +100,7 @@
 				9363272B93D3A0F5EF95D2D0 /* Assets.xcassets */,
 				9A1858FA4C3C0F3A2A87D8F4 /* Shared */,
 				DE845526C619BF93F87B8148 /* Sources */,
+				BCA85750307150EC90BAB393 /* Widget */,
 				AAA5D83C4BD85B4081992B85 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -66,6 +112,7 @@
 				CF0162D375666968CDFFF801 /* ForecastService.swift */,
 				18A8825705126A3A25931AAE /* Sun.swift */,
 				081F31F6D18AD52A0E9DD5C6 /* Weather.swift */,
+				354244528F80DBADEB904D5A /* WidgetStore.swift */,
 			);
 			name = Shared;
 			path = ../2_finale_app/Meteoriz/Shared;
@@ -75,8 +122,21 @@
 			isa = PBXGroup;
 			children = (
 				762C83EB77FB1F6241485186 /* Horizont.app */,
+				A01BCF7985358A78CC4ACBDF /* HorizontWidget.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		BCA85750307150EC90BAB393 /* Widget */ = {
+			isa = PBXGroup;
+			children = (
+				136DAD44CC5EF3681418DD96 /* HorizontWidget.entitlements */,
+				DC882F9D6C432ED2164B2FA6 /* HorizontWidget.swift */,
+				6234BA44EB66807F322831D6 /* Info.plist */,
+				B98DFA409BA6A5DA8AD273C9 /* PrivacyInfo.xcprivacy */,
+				C2FAF532FF4AEBB7E35DDB0C /* WidgetViews.swift */,
+			);
+			path = Widget;
 			sourceTree = "<group>";
 		};
 		DE845526C619BF93F87B8148 /* Sources */ = {
@@ -84,6 +144,7 @@
 			children = (
 				E67DFDB336CA12BC89763FA0 /* DaysView.swift */,
 				777ED12CDC4D551022578F78 /* HomeView.swift */,
+				9F7EC6532981F257BBC17E75 /* Horizont.entitlements */,
 				80D3034253C48F510166EE66 /* HorizontApp.swift */,
 				227B20E5B3B551ADB6481004 /* Info.plist */,
 				18A87EAA611833FBCCFEA5FE /* Moon.swift */,
@@ -108,10 +169,12 @@
 			buildPhases = (
 				F2BEDB3427E9D836F6455623 /* Sources */,
 				A4800B27E03B1FF350C112DF /* Resources */,
+				7B77C765AD96335D3241A188 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				84C9E0FB6B940F158DB96F23 /* PBXTargetDependency */,
 			);
 			name = Horizont;
 			packageProductDependencies = (
@@ -119,6 +182,24 @@
 			productName = Horizont;
 			productReference = 762C83EB77FB1F6241485186 /* Horizont.app */;
 			productType = "com.apple.product-type.application";
+		};
+		9AD0F4A3FD2E551BE332F7F1 /* HorizontWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 561110D456EB775EDF6B1419 /* Build configuration list for PBXNativeTarget "HorizontWidget" */;
+			buildPhases = (
+				5A6067C455A0FE274F2A1581 /* Sources */,
+				85B0376216CAD4017BFE363C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HorizontWidget;
+			packageProductDependencies = (
+			);
+			productName = HorizontWidget;
+			productReference = A01BCF7985358A78CC4ACBDF /* HorizontWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -130,6 +211,10 @@
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					21E1F327D427E783352E0F5A = {
+						DevelopmentTeam = T74MS2C433;
+						ProvisioningStyle = Automatic;
+					};
+					9AD0F4A3FD2E551BE332F7F1 = {
 						DevelopmentTeam = T74MS2C433;
 						ProvisioningStyle = Automatic;
 					};
@@ -150,11 +235,20 @@
 			projectRoot = "";
 			targets = (
 				21E1F327D427E783352E0F5A /* Horizont */,
+				9AD0F4A3FD2E551BE332F7F1 /* HorizontWidget */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		85B0376216CAD4017BFE363C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CB4582F1DAC1C695BD3D4BD0 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		A4800B27E03B1FF350C112DF /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -167,6 +261,23 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		5A6067C455A0FE274F2A1581 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FEC7A82458D10FABEEE737E3 /* Forecast.swift in Sources */,
+				64A97A57B01FBF29BB06F813 /* ForecastService.swift in Sources */,
+				6A0ADBFF33F461E08369A319 /* HorizontWidget.swift in Sources */,
+				7B6FEB75C45BE64D86059C11 /* Moon.swift in Sources */,
+				008C34FF4D331FA790BFC047 /* SkyState.swift in Sources */,
+				BA3EBD4C8753EC2AA6A411C2 /* SkyView.swift in Sources */,
+				41DA2ECE49BC938D33804A98 /* Sun.swift in Sources */,
+				235707A388E792114ECCFC8C /* Weather.swift in Sources */,
+				2B5362A2C0CD0AD828E1CCFF /* WidgetStore.swift in Sources */,
+				A92F3682BA6AC767EF423DF8 /* WidgetViews.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		F2BEDB3427E9D836F6455623 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -186,10 +297,19 @@
 				FC0F46F50E9BC0406FC0485A /* Sun.swift in Sources */,
 				8E4EA47BB78CCC81F536A2CA /* TimeScrubber.swift in Sources */,
 				5A618240B72078948F722DFD /* Weather.swift in Sources */,
+				B39FD75863E0440F5201B3DB /* WidgetStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		84C9E0FB6B940F158DB96F23 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9AD0F4A3FD2E551BE332F7F1 /* HorizontWidget */;
+			targetProxy = C1639BFD5A7A449F81F15802 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		6DC97827B6281EDE7696C4F7 /* Debug */ = {
@@ -254,10 +374,35 @@
 			};
 			name = Debug;
 		};
+		7558FACD6A47ADE390B73B61 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Widget/HorizontWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = T74MS2C433;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Widget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = ch.beuckmann.horizont.widget;
+				PRODUCT_NAME = HorizontWidget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) HORIZONT";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
 		9C8A46D22ADF9EE5604141B9 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Sources/Horizont.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = T74MS2C433;
@@ -281,6 +426,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Sources/Horizont.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = T74MS2C433;
@@ -355,9 +501,42 @@
 			};
 			name = Release;
 		};
+		E281670D27F30FDE79BCF890 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Widget/HorizontWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = T74MS2C433;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Widget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = ch.beuckmann.horizont.widget;
+				PRODUCT_NAME = HorizontWidget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) HORIZONT";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		561110D456EB775EDF6B1419 /* Build configuration list for PBXNativeTarget "HorizontWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7558FACD6A47ADE390B73B61 /* Debug */,
+				E281670D27F30FDE79BCF890 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		B289CFF5C521A47F594BFE5A /* Build configuration list for PBXProject "Horizont" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

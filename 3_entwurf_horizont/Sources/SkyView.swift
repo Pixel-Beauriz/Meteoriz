@@ -3,9 +3,27 @@ import SwiftUI
 struct SkyView: View {
     let state: SkyState
     let position: Double
+    /// Standbild für das Widget: derselbe Himmel, verkleinert auf dessen Höhe.
+    var still = false
+    /// So hoch steigen Sonne und Mond (0 = oberer Rand), damit sie nicht hinter der Schrift stehen.
+    var ceiling = 0.47
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        if still { picture } else { live }
+    }
+
+    private var picture: some View {
+        Canvas { g, size in
+            let scale = Double(size.height) / 400
+            g.scaleBy(x: scale, y: scale)
+            // Bei Gewitter der Moment kurz nach dem Einschlag
+            draw(&g, CGSize(width: size.width / scale, height: 400), noise(0, 17) * 3 + 0.05)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var live: some View {
         TimelineView(.animation(minimumInterval: 1 / 60, paused: reduceMotion)) { context in
             // Kleine Zahl statt Sekunden seit 1970: sonst geht in der Rechnung Genauigkeit verloren
             let time = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 100_000)
@@ -34,7 +52,7 @@ struct SkyView: View {
         if state.fog > 0.01 { mist(g, size, horizon, time) }
         if state.rain > 0.02 { rainfall(g, size, time) }
         if state.snow > 0.02 { snowfall(g, size, time) }
-        flash(g, full, time)
+        if !still { flash(g, full, time) }
     }
 
     private func stars(_ g: GraphicsContext, _ size: CGSize, _ horizon: Double, _ time: Double) {
@@ -51,7 +69,7 @@ struct SkyView: View {
     private func lights(_ g: GraphicsContext, _ size: CGSize, _ horizon: Double) {
         func point(_ elevation: Double, _ azimuth: Double) -> CGPoint {
             let x: Double = Double(size.width) * (azimuth - 55) / 250
-            let height: Double = horizon - Double(size.height) * 0.47   // bleibt unter dem Text
+            let height: Double = horizon - Double(size.height) * ceiling
             return CGPoint(x: x, y: horizon - elevation / 66 * height)
         }
         func disc(_ c: CGPoint, _ r: Double, _ color: Color) {
@@ -177,7 +195,7 @@ struct SkyView: View {
     /// Höchstens alle 5 Sekunden ein Blitz oder Wetterleuchten, bei «Bewegung reduzieren» keines.
     /// Liefert die Nummer des Blitzes und die Sekunden seit dem Einschlag.
     private func strike(_ time: Double) -> (Int, Double)? {
-        guard !reduceMotion, state.lightning > 0.5 else { return nil }
+        guard still || !reduceMotion, state.lightning > 0.5 else { return nil }
         let slot = Int(time / 5), t = time - Double(slot) * 5 - noise(slot, 17) * 3
         // Jeder zweite Abschnitt blitzt sicher, die übrigen manchmal: nie länger als rund 13 Sekunden Pause
         return (slot % 2 == 0 || noise(slot, 18) > 0.4) && t > 0 && t < 0.9 ? (slot, t) : nil
