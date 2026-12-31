@@ -7,7 +7,7 @@ struct TimeScrubber: View {
     @Binding var position: Double
     @Binding var scroll: ScrollPosition
 
-    static let step = 26.0
+    nonisolated static let step = 26.0
     /// Von oben: Kurve, Uhrzeiten, freie Zone für den Daumen.
     static let curve = 90.0, labels = 28.0, grip = 38.0
     static let height = curve + labels + grip
@@ -20,7 +20,7 @@ struct TimeScrubber: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 0) {
                     ForEach(start...max(start, end), id: \.self) { hour in
-                        HourCell(forecast: scene.forecast, hour: hour, range: range, isLast: hour == end)
+                        HourCell(forecast: scene.forecast, hour: hour, range: range, isLast: hour == end, marker: geo.size.width / 2)
                             .frame(width: Self.step)
                     }
                 }
@@ -38,6 +38,7 @@ struct TimeScrubber: View {
                     .shadow(color: .black.opacity(0.35), radius: 3)
                     .allowsHitTesting(false)
             }
+            .coordinateSpace(.named("scrubber"))
         }
         .accessibilityElement()
         .accessibilityLabel("Zeitregler")
@@ -62,7 +63,7 @@ private struct HourSnap: ScrollTargetBehavior {
 }
 
 private struct HourCell: View {
-    let forecast: Forecast, hour: Int, range: ClosedRange<Double>, isLast: Bool
+    let forecast: Forecast, hour: Int, range: ClosedRange<Double>, isLast: Bool, marker: Double
 
     var body: some View {
         Canvas { g, size in
@@ -88,6 +89,22 @@ private struct HourCell: View {
             }
             let midnight = hour % 24 == 0
             g.fill(Path(CGRect(x: 0, y: curve, width: midnight ? 1.5 : 1, height: hour % 3 == 0 ? 6 : 3)), with: .color(.white.opacity(0.6)))
+        }
+        .overlay(alignment: .top) {
+            // Möglich, aber nicht erwartet: Risiko als Zahl statt Balken. Sie passt genau zwischen
+            // zwei Stunden und weicht der Marke etwas aus, damit auf beiden Seiten Luft bleibt.
+            let risk = forecast.probability(at: Double(hour))
+            if hour % 3 == 0, risk >= 40, !forecast.isWet(hour) {
+                (Text("\(Int(risk.rounded()))").font(.system(size: 12, weight: .semibold))
+                    + Text("%").font(.system(size: 9, weight: .semibold)))
+                    .foregroundStyle(Color(red: 0.62, green: 0.83, blue: 1))
+                    .fixedSize()
+                    .visualEffect { [marker] label, geo in
+                        let d = (geo.frame(in: .named("scrubber")).midX - marker) / (TimeScrubber.step / 2)
+                        return label.offset(x: 3.5 * (abs(d) <= 1 ? d : max(0, 2 - abs(d)) * (d < 0 ? -1 : 1)))
+                    }
+                    .offset(y: TimeScrubber.curve - 17)
+            }
         }
         .overlay(alignment: .topLeading) {
             if hour % 3 == 0 {
