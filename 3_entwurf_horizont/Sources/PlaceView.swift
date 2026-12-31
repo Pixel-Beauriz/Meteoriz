@@ -7,23 +7,27 @@ struct PlaceView: View {
     let position: Double
     @StateObject private var search = PlaceSearch()
     @State private var query = ""
-    @State private var searching = false
+    @FocusState private var searching: Bool
+    @State private var askForLocation = false
     @State private var detent = PresentationDetent.medium
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
-            List {
-                if query.trimmingCharacters(in: .whitespaces).isEmpty {
-                    if let scene = model.scene { info(scene) }
-                    places
-                } else {
-                    results
+            VStack(spacing: 0) {
+                searchBar
+                List {
+                    if query.trimmingCharacters(in: .whitespaces).isEmpty {
+                        if let scene = model.scene { info(scene) }
+                        places
+                    } else {
+                        results
+                    }
                 }
+                .scrollContentBackground(.hidden)
+                .contentMargins(.top, 12, for: .scrollContent)
+                .scrollDismissesKeyboard(.immediately)
             }
-            .scrollContentBackground(.hidden)
-            .searchable(text: $query, isPresented: $searching, placement: .navigationBarDrawer(displayMode: .always), prompt: "Ort oder Adresse in der Schweiz")
-            .autocorrectionDisabled()
             .navigationTitle(model.scene?.place ?? "Ort wählen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -41,6 +45,51 @@ struct PlaceView: View {
         .presentationDragIndicator(.visible)
         .onChange(of: searching) { if searching { detent = .large } }
         .onChange(of: query) { search.update(query) }
+        .alert("Standort ist gesperrt", isPresented: $askForLocation) {
+            Button("Einstellungen öffnen") { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Erlaube Horizont in den Einstellungen den Zugriff auf deinen Standort. Danach siehst du hier den Himmel über dir.")
+        }
+    }
+
+    // MARK: Suchen oder orten
+
+    /// Suchfeld und Standortpfeil gehören zusammen und bleiben beim Tippen und Scrollen stehen.
+    private var searchBar: some View {
+        let here = model.selection == .here && !model.locationDenied && model.scene?.notice == nil
+        return HStack(spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+                TextField("Ort oder Adresse", text: $query, prompt: Text("Ort oder Adresse").foregroundStyle(Color.white.opacity(0.65)))
+                    .focused($searching)
+                    .autocorrectionDisabled()
+                    .submitLabel(.search)
+                    .frame(maxHeight: .infinity)
+                    .accessibilityLabel("Ort oder Adresse in der Schweiz suchen")
+                if !query.isEmpty {
+                    Button { query = "" } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary).frame(width: 36, height: 44).contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Eingabe löschen")
+                }
+            }
+            .padding(.leading, 14).padding(.trailing, query.isEmpty ? 14 : 4)
+            .frame(minHeight: 44).fixedSize(horizontal: false, vertical: true)
+            .background(.quaternary, in: Capsule())
+            .contentShape(Capsule())
+            .onTapGesture { searching = true }
+            Button { choose(.here) } label: {
+                Image(systemName: here ? "location.fill" : "location").font(.body.weight(.medium))
+                    .frame(width: 44, height: 44)
+                    .background(.quaternary, in: Circle())
+                    .contentShape(Circle())
+            }
+            .accessibilityLabel("Mein Standort")
+            .accessibilityAddTraits(here ? .isSelected : [])
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 20).padding(.vertical, 8)
     }
 
     // MARK: Zum gezeigten Ort
@@ -148,6 +197,7 @@ struct PlaceView: View {
     }
 
     private func choose(_ s: Selection) {
+        if s == .here, model.locationDenied { return askForLocation = true }   // der gezeigte Ort bleibt stehen
         model.select(s)
         dismiss()
     }
