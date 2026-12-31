@@ -32,7 +32,7 @@ targets:
       properties:
         CFBundleDisplayName: Horizont
         CFBundleShortVersionString: "1.0"
-        CFBundleVersion: "2"
+        CFBundleVersion: "3"
         LSRequiresIPhoneOS: true
         LSApplicationCategoryType: public.app-category.weather
         ITSAppUsesNonExemptEncryption: false   # nur normales HTTPS
@@ -68,7 +68,7 @@ targets:
       properties:
         CFBundleDisplayName: Horizont
         CFBundleShortVersionString: "1.0"
-        CFBundleVersion: "2"   # immer gleich wie bei der App
+        CFBundleVersion: "3"   # immer gleich wie bei der App
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
 schemes:
