@@ -71,7 +71,7 @@ enum Look: String {
         case .glass:
             switch weather {
             case .thunder: return g(0x161A29, 0x3D4460)
-            case .rain, .showers: return g(0x2A394D, 0x4F677F)
+            case .rain, .showers, .sleet: return g(0x2A394D, 0x4F677F)
             case .snow: return g(0x4C637E, 0x66809B)
             case .fog, .cloudy: return night ? g(0x222C3D, 0x3A475A) : g(0x4B5B70, 0x667488)
             default: return night ? g(0x0A1230, 0x27367A) : g(0x2A6FD0, 0x3F86CC)

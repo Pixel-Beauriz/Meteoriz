@@ -107,6 +107,8 @@ body.view-stations .stations-view{display:block}
 .icon-layered{position:relative;display:inline-block;width:1em;height:1em;vertical-align:middle}
 .icon-layered .icon-back{position:absolute;top:-10%;left:-12%;font-size:.6em;opacity:.75;line-height:1}
 .icon-layered .icon-front{position:absolute;bottom:-8%;right:-12%;font-size:.88em;line-height:1}
+.icon-sleet{position:relative;display:inline-block;line-height:1}
+.icon-sleet>span{position:absolute;right:-.12em;bottom:-.1em;font-size:.5em;line-height:1}
 .day-max{font-family:'Bebas Neue',sans-serif;font-size:19px;line-height:1}
 .day-max.hot{color:var(--accent2)}.day-max.warm{color:#f3d44a}.day-max.cool{color:var(--text)}.day-max.cold{color:#4ab4f3}.day-max.freeze{color:#a4d8f3}
 .day-min{font-family:'DM Mono',monospace;font-size:8px;color:var(--muted2)}
@@ -665,6 +667,11 @@ function animateTemp(el,target,dur=700){
 }
 
 // ── WEATHER ICON (WMO) ──
+// Schneeregen (WMO 68). Dafür gibt es kein Emoji: Regenwolke mit kleiner Schneeflocke.
+// wIcon liefert nur die Wolke, die Flocke ergänzen wIconHtml (HTML) und buildHourlySvg (SVG).
+const SLEET=68;
+const SLEET_ICON='<span class="icon-sleet">🌧️<span>❄️</span></span>';
+function wIconHtml(wmo,night=false){return wmo===SLEET?SLEET_ICON:wIcon(wmo,night);}
 function wIcon(wmo,night=false){
   if(wmo===0) return night?'🌙':'☀️';
   if(wmo<=1)  return night?'🌙':'🌤️';
@@ -672,7 +679,7 @@ function wIcon(wmo,night=false){
   if(wmo<=3)  return '☁️';
   if(wmo<=48) return '🌫️';
   if(wmo<=55) return night?'🌧️':'🌦️';
-  if(wmo<=65) return '🌧️';
+  if(wmo<=65||wmo===SLEET) return '🌧️';
   if(wmo<=75) return '🌨️';
   if(wmo<=82) return night?'🌧️':'🌦️';
   if(wmo<=99) return '⛈️';
@@ -691,6 +698,7 @@ function weatherCategory(wmo){
   if(wmo<=48) return 'fog';
   if(wmo<=57) return 'drizzle';
   if(wmo<=67) return 'rain';
+  if(wmo===SLEET) return 'sleet';
   if(wmo<=77) return 'snow';
   if(wmo<=82) return 'rain';
   if(wmo<=86) return 'snow';
@@ -704,11 +712,12 @@ function weatherCategory(wmo){
 // siehe .icon-layered CSS). Bei "Heute" fliessen nur noch kommende Stunden (ab jetzt)
 // ein, damit die Kachel nie eine Lage zeigt, die die Stundenkurve in Sektion 3 (die
 // ebenfalls erst ab jetzt beginnt) gar nicht mehr enthält.
-const CATEGORY_ICON={clear:'☀️',cloudy:'☁️',fog:'🌫️',drizzle:'🌦️',rain:'🌧️',snow:'🌨️',storm:'⛈️'};
-const NATIVE_COMBO={'clear|cloudy':'⛅','clear|drizzle':'🌦️','clear|rain':'🌦️'};
+const CATEGORY_ICON={clear:'☀️',cloudy:'☁️',fog:'🌫️',drizzle:'🌦️',rain:'🌧️',sleet:SLEET_ICON,snow:'🌨️',storm:'⛈️'};
+const NATIVE_COMBO={'clear|cloudy':'⛅','clear|drizzle':'🌦️','clear|rain':'🌦️',
+  'drizzle|sleet':SLEET_ICON,'rain|sleet':SLEET_ICON,'sleet|snow':SLEET_ICON};
 function comboKey(a,b){return [a,b].sort().join('|');}
 // Wie wichtig eine Wetterlage für das Tagessymbol ist: Niederschlag geht nie verloren.
-const CATEGORY_RANK={clear:0,cloudy:1,fog:2,drizzle:3,rain:4,snow:5,storm:6};
+const CATEGORY_RANK={clear:0,cloudy:1,fog:2,drizzle:3,rain:4,sleet:5,snow:6,storm:7};
 
 function dayWeatherIcons(hCodes,hStart,isToday,night,dailyCode){
   const allCheckpoints=[6,9,12,15,18,21];
@@ -716,7 +725,7 @@ function dayWeatherIcons(hCodes,hStart,isToday,night,dailyCode){
   const checkpoints=isToday?allCheckpoints.filter(h=>h>=nowH):allCheckpoints;
   const effective=checkpoints.length?checkpoints:[Math.min(23,nowH)];
   const samples=effective.map(h=>({h,code:hCodes[hStart+h]})).filter(s=>s.code!=null);
-  if(!samples.length) return {html:wIcon(dailyCode??3,isToday&&night),layered:false};
+  if(!samples.length) return {html:wIconHtml(dailyCode??3,isToday&&night),layered:false};
   // Wetterlagen des Tages in der Reihenfolge ihres ersten Auftretens, mit Häufigkeit
   const cats=new Map();
   samples.forEach(s=>{
@@ -726,7 +735,7 @@ function dayWeatherIcons(hCodes,hStart,isToday,night,dailyCode){
   const list=[...cats.values()];
   if(list.length===1){
     const s=samples[Math.floor(samples.length/2)];
-    return {html:wIcon(s.code,isToday&&night),layered:false};
+    return {html:wIconHtml(s.code,isToday&&night),layered:false};
   }
   // Gezeigt werden die markanteste Lage und die häufigste übrige, in zeitlicher Reihenfolge.
   const top=list.reduce((a,b)=>CATEGORY_RANK[b.cat]>CATEGORY_RANK[a.cat]?b:a);
@@ -758,12 +767,12 @@ const MCH_DATA_BASE='https://raw.githubusercontent.com/Pixel-Beauriz/Meteoriz/da
 // genutzt) unverändert weiterfunktioniert; nur die Datenquelle ändert sich.
 const MCH_TO_WMO={
   1:0,2:1,3:2,4:3,5:3,
-  6:80,7:71,8:71,9:80,10:71,11:71,
+  6:80,7:68,8:71,9:80,10:68,11:71,
   12:95,13:95,
-  14:61,15:71,16:71,17:61,18:73,19:71,
-  20:65,21:75,22:75,23:95,24:95,25:96,
+  14:61,15:68,16:71,17:61,18:68,19:71,
+  20:65,21:68,22:75,23:95,24:95,25:96,
   26:3,27:45,28:45,
-  29:80,30:71,31:71,32:80,33:80,34:71,
+  29:80,30:71,31:68,32:80,33:80,34:71,
   35:3,36:95,37:96,38:95,39:96,40:95,41:95,42:96
 };
 function mchToWmo(code){
@@ -1159,6 +1168,7 @@ function buildHourlySvg(hTemps,hCodes,hPrecip,hProb,hNight,startOff,gKey){
   for(let i=0;i<n;i+=3){
     const x=xOf(i), y=yOf(hTemps[i]), col=tCol(hTemps[i]);
     icons+=`<text x="${x.toFixed(1)}" y="${iconZone-8}" font-family="serif" font-size="${iFnt}" text-anchor="middle"${P.gray?` filter="url(#gs${gKey})"`:''}>${wIcon(hCodes[i]??3,!!hNight[i])}</text>`;
+    if(hCodes[i]===SLEET) icons+=`<text x="${(x+iFnt*.42).toFixed(1)}" y="${iconZone-5}" font-family="serif" font-size="${iFnt/2}" text-anchor="middle"${P.gray?` filter="url(#gs${gKey})"`:''}>❄️</text>`;
     const lbl=(hTemps[i]>=0?'+':'')+Math.round(hTemps[i])+'°';
     tempMarks+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${dotR}" fill="${P.dot||col}" stroke="${P.stroke}" stroke-width="1.5"/>`;
     tempMarks+=`<text x="${x.toFixed(1)}" y="${(y-dotR-4).toFixed(1)}" font-family="${P.font}" font-weight="${P.fw}" font-size="${tFnt}" fill="${col}" text-anchor="middle">${lbl}</text>`;
@@ -1284,7 +1294,7 @@ function renderMiniStationForecast(stationId,d){
     const date=new Date(dateStr+'T12:00:00');
     const dayName=i===0?'Heu':DAYS[date.getDay()];
     const max=dailyMax[i]??null;
-    const icon=wIcon(dailyCodes[i]??0);
+    const icon=wIconHtml(dailyCodes[i]??0);
     const cls=max!==null?tc(max):'cool';
     cells+=`<div class="sc-mini-day"><div class="sc-mini-day-name">${dayName}</div><div class="sc-mini-day-icon">${icon}</div><div class="sc-mini-day-max ${cls}">${max!==null?fmtT0(max):'—'}</div></div>`;
   });
@@ -1544,7 +1554,8 @@ function drawWeather(s){
 
   const stormy=wc>=95||(wc<0&&s.wind>50);
   const windy=s.wind>25;
-  const rainy=(wc>=51&&wc<=67)||(wc>=80&&wc<=82)||(wc<0&&s.rain>2);
+  const sleet=wc===SLEET;   // Himmel und Wolken wie Regen, dazu Flocken
+  const rainy=sleet||(wc>=51&&wc<=67)||(wc>=80&&wc<=82)||(wc<0&&s.rain>2);
   const drizzle=(wc>=51&&wc<=55)||(wc<0&&s.rain>0&&s.rain<=2);
   const snowy=(wc>=71&&wc<=77)||wc===85||wc===86||(wc<0&&s.temp<2&&s.alt>800);
   const foggy=(wc===45||wc===48)||(wc<0&&s.humidity>88&&!rainy&&!stormy&&!snowy);
@@ -1637,7 +1648,7 @@ function drawWeather(s){
 
   // ── RAIN ──
   if(rainy||drizzle||stormy){
-    const n=stormy?30:rainy?22:12;
+    const n=stormy?30:sleet?14:rainy?22:12;
     for(let i=0;i<n;i++){
       const x=10+Math.random()*460,y=170+Math.random()*100,
             dl=(Math.random()*1.2).toFixed(2),dur=(0.4+Math.random()*.5).toFixed(2),
@@ -1648,8 +1659,8 @@ function drawWeather(s){
   }
 
   // ── SNOW ──
-  if(snowy){
-    for(let i=0;i<24;i++){
+  if(snowy||sleet){
+    for(let i=0;i<(sleet?12:24);i++){
       const x=10+Math.random()*460,y=150+Math.random()*120,
             r=1.5+Math.random()*3,dl=(Math.random()*2.2).toFixed(2),dur=(1.3+Math.random()*1.5).toFixed(2);
       // snowflake shape: circle with cross
@@ -1660,7 +1671,7 @@ function drawWeather(s){
       </g>`;
     }
     // snow accumulation on ground
-    h+=`<ellipse cx="240" cy="400" rx="240" ry="18" fill="rgba(210,225,245,0.15)" filter="url(#b4)"/>`;
+    if(snowy) h+=`<ellipse cx="240" cy="400" rx="240" ry="18" fill="rgba(210,225,245,0.15)" filter="url(#b4)"/>`;
   }
 
   // ── WIND STREAKS ──

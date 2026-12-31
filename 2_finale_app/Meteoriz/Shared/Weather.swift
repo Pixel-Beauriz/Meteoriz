@@ -13,12 +13,7 @@ enum Weather: String {
         case 4, 5, 26, 35: self = .cloudy
         case 6, 9, 29, 32, 33: self = .showers
         case 7, 10, 15, 18, 21, 31:
-            // MeteoSchweiz: «Schnee oder Regen». Meteoriz zeigt dafür Schnee, wie index.html
-            #if HORIZONT
-            self = .sleet
-            #else
-            self = .snow
-            #endif
+            self = .sleet   // MeteoSchweiz: «Schnee oder Regen»
         case 8, 11, 16, 19, 22, 30, 34: self = .snow
         case 12, 13, 23, 24, 25, 36, 37, 38, 39, 40, 41, 42: self = .thunder
         case 14, 17, 20: self = .rain

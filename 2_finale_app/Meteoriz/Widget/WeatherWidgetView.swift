@@ -75,7 +75,7 @@ private struct SmallView: View {
             if look == .swiss {
                 Rectangle().fill(look.accent).frame(width: 28, height: 4).padding(.bottom, 6).widgetAccentable()
             }
-            Text(entry.note ?? forecast.summary(at: p))
+            Text(entry.note ?? forecast.fittingSummary(at: p))
                 .font(look.small(12))
                 .foregroundColor(look.secondary)
                 .lineLimit(2)
@@ -213,6 +213,14 @@ extension Entry {
         f.timeZone = TimeZone(identifier: "Europe/Zurich")
         f.dateFormat = Forecast.zurich.isDate(staleSince, inSameDayAs: date) ? "HH:mm" : "EE HH:mm"
         return "Prognose nicht aktuell, Stand \(f.string(from: staleSince))"
+    }
+}
+
+private extension Forecast {
+    /// Mehr als 40 Zeichen («Trocken bis morgen 13 Uhr, dann Schneeregen») passen im kleinen Widget nicht auf zwei Zeilen.
+    func fittingSummary(at p: Double) -> String {
+        let text = summary(at: p)
+        return text.count > 40 ? shortSummary(at: p) : text
     }
 }
 
