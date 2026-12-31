@@ -72,7 +72,7 @@ private struct HourCell: View {
                 return 6 + (1 - (t - range.lowerBound) / (range.upperBound - range.lowerBound)) * (curve - 24)
             }
             let mm = forecast.precipitation(at: Double(hour))
-            if mm > 0 {
+            if forecast.isWet(hour) {   // gleiche Regel wie Text und Himmel: 0,1 mm bei 5 % gilt als trocken
                 let h = max(3, min(1, sqrt(mm / 5)) * curve * 0.62)
                 g.fill(Path(roundedRect: CGRect(x: 2, y: curve - h, width: width - 4, height: h), cornerRadius: 3),
                        with: .color(Color(red: 0.62, green: 0.83, blue: 1).opacity(0.75)))
