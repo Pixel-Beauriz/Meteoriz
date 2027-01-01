@@ -1,5 +1,16 @@
 import SwiftUI
 
+/// Zurückgelegter Weg der Wolken. Er wächst Bild für Bild, damit sie bei anderem Wind
+/// nur schneller oder langsamer ziehen und nicht an eine andere Stelle springen.
+private final class CloudPath {
+    private var last: Double?, travelled = 0.0
+    func advance(to time: Double, speed: Double) -> Double {
+        if let last { travelled += min(0.1, max(0, time - last)) * speed }
+        last = time
+        return travelled
+    }
+}
+
 struct SkyView: View {
     let state: SkyState
     let position: Double
@@ -8,6 +19,7 @@ struct SkyView: View {
     /// So hoch steigen Sonne und Mond (0 = oberer Rand), damit sie nicht hinter der Schrift stehen.
     var ceiling = 0.47
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var cloudPath = CloudPath()
 
     var body: some View {
         if still { picture } else { live }
@@ -18,7 +30,7 @@ struct SkyView: View {
             let scale = Double(size.height) / 400
             g.scaleBy(x: scale, y: scale)
             // Bei Gewitter der Moment kurz nach dem Einschlag
-            draw(&g, CGSize(width: size.width / scale, height: 400), noise(0, 17) * 3 + 0.05)
+            draw(&g, CGSize(width: size.width / scale, height: 400), noise(0, 17) * 3 + 0.05, 0)
         }
         .accessibilityHidden(true)
     }
@@ -27,8 +39,9 @@ struct SkyView: View {
         TimelineView(.animation(minimumInterval: 1 / 60, paused: reduceMotion)) { context in
             // Kleine Zahl statt Sekunden seit 1970: sonst geht in der Rechnung Genauigkeit verloren
             let time = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 100_000)
+            let travelled = cloudPath.advance(to: time, speed: state.cloudSpeed)
             Canvas(rendersAsynchronously: false) { g, size in
-                draw(&g, size, time)
+                draw(&g, size, time, travelled)
             }
         }
         .ignoresSafeArea()
@@ -40,13 +53,13 @@ struct SkyView: View {
         return v - v.rounded(.down)
     }
 
-    private func draw(_ g: inout GraphicsContext, _ size: CGSize, _ time: Double) {
+    private func draw(_ g: inout GraphicsContext, _ size: CGSize, _ time: Double, _ travelled: Double) {
         let full = Path(CGRect(origin: .zero, size: size)), horizon = Double(size.height) * 0.70
         g.fill(full, with: .linearGradient(Gradient(colors: [state.top.color, state.bottom.color]),
                                            startPoint: .zero, endPoint: CGPoint(x: 0, y: horizon)))
         stars(g, size, horizon, time)
         lights(g, size, horizon)
-        clouds(g, size, time)
+        clouds(g, size, travelled)
         bolt(g, size, horizon, time)
         mountains(g, size, horizon)
         if state.fog > 0.01 { mist(g, size, horizon, time) }
@@ -116,7 +129,7 @@ struct SkyView: View {
         g.fill(lit.applying(turn), with: .color(Color(red: 0.95, green: 0.96, blue: 1).opacity(shown)))
     }
 
-    private func clouds(_ g: GraphicsContext, _ size: CGSize, _ time: Double) {
+    private func clouds(_ g: GraphicsContext, _ size: CGSize, _ travelled: Double) {
         guard state.cloud > 0.03 else { return }
         let d = state.daylight
         let light = RGB(0x2B3547).mix(RGB(0xE6ECF2), d).mix(RGB(0x3A4352), max(state.rain * 0.55, state.thunder * 0.8))
@@ -127,7 +140,7 @@ struct SkyView: View {
                 let shown = min(1, max(0, state.cloud * 13 - Double(i)))
                 guard shown > 0 else { continue }
                 // Die Wolken ziehen mit der echten Zeit und mit dem Regler
-                let drift = noise(i, 7) + time * (0.002 + state.wind * 0.00012) + position * 0.045
+                let drift = noise(i, 7) + travelled + position * 0.045
                 let x = (drift - drift.rounded(.down)) * (size.width + 360) - 180
                 let y = size.height * (0.06 + noise(i, 8) * 0.44), w = 120 + noise(i, 9) * 130
                 for k in 0..<4 {

@@ -5,7 +5,7 @@ import SwiftUI
 struct SkyState {
     var elevation = 20.0, azimuth = 180.0
     var moon: Moon
-    var cloud = 0.0, rain = 0.0, snow = 0.0, fog = 0.0, thunder = 0.0, lightning = 0.0, wind = 5.0
+    var cloud = 0.0, rain = 0.0, snow = 0.0, fog = 0.0, thunder = 0.0, lightning = 0.0, wind = 5.0, gust = 10.0
 
     init(_ f: Forecast, lat: Double, lon: Double, at p: Double) {
         (elevation, azimuth) = Sun.position(at: f.date(at: p), lat: lat, lon: lon)
@@ -39,7 +39,11 @@ struct SkyState {
         snow = blend { strength($0) * (weather($0) == .snow ? 1 : weather($0) == .sleet ? 0.4 : 0) }
         lightning = blend { weather($0) == .thunder ? 1 : 0 }
         wind = f.wind(at: p) ?? 5
+        gust = f.gust(at: p) ?? wind
     }
+
+    /// Tempo der Wolken in Bildbreiten pro Sekunde. Ab 40 km/h treiben die Böen sie zusätzlich an.
+    var cloudSpeed: Double { 0.002 + wind * 0.00012 + max(0, min(gust, 100) - 40) * 0.0014 }
 
     /// 0 = Nacht, 1 = Tag
     var daylight: Double { min(1, max(0, (elevation + 6) / 14)) }
