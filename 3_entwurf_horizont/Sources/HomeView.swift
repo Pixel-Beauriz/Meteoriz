@@ -119,12 +119,18 @@ struct HomeView: View {
                 .padding(.vertical, -10)
             Text(f.summary(at: p)).font(.title2.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
             if day < f.daily.tmax.count {
-                Text("\(degrees(f.daily.tmin[day])) bis \(degrees(f.daily.tmax[day])) · Wind \(Int((f.wind(at: p) ?? 0).rounded())) km/h")
+                Text("\(degrees(f.daily.tmin[day])) bis \(degrees(f.daily.tmax[day])) · \(windLabel(f, p))")
                     .font(.body.weight(.medium)).monospacedDigit().opacity(0.9).padding(.top, 4)
             }
         }
         .shadow(color: .black.opacity(0.30), radius: 10, y: 1)
         .accessibilityElement(children: .combine)
+    }
+
+    /// Der Wind ist ein Stundenmittel. Starke Böen (ab 60 km/h) gehören dazu, sonst wirkt ein Sturm harmlos.
+    private func windLabel(_ f: Forecast, _ p: Double) -> String {
+        let wind = Int((f.wind(at: p) ?? 0).rounded()), gust = Int((f.gust(at: p) ?? 0).rounded())
+        return gust >= 60 ? "Wind \(wind), Böen \(gust) km/h" : "Wind \(wind) km/h"
     }
 
     private func footer(_ scene: WeatherScene, _ p: Double) -> some View {
