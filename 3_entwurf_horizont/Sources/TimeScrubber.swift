@@ -94,7 +94,7 @@ private struct HourCell: View {
             // Möglich, aber nicht erwartet: Risiko als Zahl statt Balken. Sie passt genau zwischen
             // zwei Stunden und weicht der Marke etwas aus, damit auf beiden Seiten Luft bleibt.
             let risk = forecast.probability(at: Double(hour))
-            if hour % 3 == 0, risk >= 40, !forecast.isWet(hour) {
+            if hour % 3 == 0, risk >= 20, !forecast.isWet(hour) {
                 (Text("\(Int(risk.rounded()))").font(.system(size: 12, weight: .semibold))
                     + Text("%").font(.system(size: 9, weight: .semibold)))
                     .foregroundStyle(Color(red: 0.62, green: 0.83, blue: 1))
